@@ -66,9 +66,10 @@ jobs:
           name: AirClass-Classroom-Pack
           path: AirClass-Classroom-Pack.zip
 
-      - name: Create GitHub Release on tag
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v1.0.0' }}
+          name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'AirClass Classroom Pack (Latest)' }}
           files: AirClass-Classroom-Pack.zip
           generate_release_notes: true
