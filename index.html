@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AirPlay 上課投影整合包｜大墩國中 Hank 老師</title>
+  <title>AirPlay 上課投影整合包 v2.0｜大墩國中 Hank 老師</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="min-h-screen flex flex-col bg-slate-950 text-slate-100 antialiased">
@@ -11,7 +11,7 @@
     <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
       <div class="flex items-center gap-2.5 font-bold text-lg tracking-tight">
         <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-sky-500/20 text-sky-400">📡</span>
-        <span>AirClass 上課投影整合包</span>
+        <span>AirClass 上課投影整合包 v2.0</span>
       </div>
       <div class="flex items-center gap-3 text-sm">
         <a href="https://chenhan12345.github.io/note/" target="_blank" rel="noopener" class="text-slate-300 hover:text-sky-400 transition">課堂白板</a>
@@ -23,13 +23,13 @@
   <main class="flex-1">
     <section class="max-w-5xl mx-auto px-4 py-16 md:py-24 text-center">
       <span class="inline-block px-3 py-1 rounded-full text-xs font-medium bg-sky-500/15 text-sky-300 border border-sky-500/30 mb-5">
-        GPL-3.0 開源教學整合專案 · 大墩國中 Hank 老師製作
+        v2.0 原生直連 FDH2/UxPlay 核心 · GPL-3.0 開源專案
       </span>
       <h1 class="text-3xl md:text-5xl font-extrabold tracking-tight text-white mb-6 leading-tight">
-        教室 iPad 無線投影<br class="hidden sm:inline" />一鍵部署與課堂浮動工具包
+        教室 iPad 無線投影<br class="hidden sm:inline" />原生核心與課堂浮動工具包
       </h1>
       <p class="max-w-2xl mx-auto text-slate-400 text-base md:text-lg leading-relaxed mb-10">
-        專為教室現場打造的免費免安裝整合包，結合開源 AirPlay 接收核心、自動化防火牆與 Bonjour 環境部署腳本，以及置頂課堂浮動工具列，讓老師上課連線更穩定順手。
+        v2.0 全面改為直連最新版原生 <code class="text-sky-300">FDH2/UxPlay</code> 核心，開啟工具列即自動背景待命接收投影，內建一鍵改名、4 位數 PIN 碼大字彈窗、倒數計時、抽籤與休息遮罩。
       </p>
       <div class="flex flex-wrap items-center justify-center gap-4">
         <a href="https://github.com/chenhan12345/airclass/releases/latest/download/AirClass-Classroom-Pack.zip"
@@ -40,36 +40,33 @@
            class="px-6 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 font-semibold transition">
           📦 前往 Releases 版本頁
         </a>
-        <a href="https://github.com/chenhan12345/airclass/blob/main/NOTICE.md" target="_blank" rel="noopener"
+        <a href="https://github.com/chenhan12345/airclass/blob/v2-native-uxplay/NOTICE.md" target="_blank" rel="noopener"
            class="px-6 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 font-semibold transition">
           📜 開源授權聲明 (NOTICE)
         </a>
       </div>
-      <p class="mt-4 text-xs md:text-sm text-slate-400">
-        💡 若前往 GitHub Releases 頁面，請展開最下方 <strong class="text-slate-200">Assets</strong>，點選 <strong class="text-sky-400">AirClass-Classroom-Pack.zip</strong>（約 123 MB）下載，請勿下載 <code class="text-slate-300">Source code (zip)</code>。
-      </p>
     </section>
 
     <section class="max-w-5xl mx-auto px-4 pb-16 grid gap-6 md:grid-cols-3">
       <div class="rounded-2xl border border-slate-800 bg-slate-900/60 p-6">
-        <div class="text-2xl mb-3">🛠️</div>
-        <h2 class="text-lg font-bold text-white mb-2">自動化環境部署</h2>
+        <div class="text-2xl mb-3">⚡</div>
+        <h2 class="text-lg font-bold text-white mb-2">直連原生 UxPlay 核心</h2>
         <p class="text-sm text-slate-400 leading-relaxed">
-          內建 PowerShell 部署腳本，自動放行 Windows 防火牆（mDNS 5353 與 AirPlay 連接埠）並檢測 Bonjour 服務狀態。
+          雲端自動編譯最新版 <code class="text-sky-300">uxplay.exe</code> 並精簡 GStreamer 外掛，開機即可穩定連線，免除繁雜視窗操作。
         </p>
       </div>
       <div class="rounded-2xl border border-slate-800 bg-slate-900/60 p-6">
         <div class="text-2xl mb-3">🧰</div>
-        <h2 class="text-lg font-bold text-white mb-2">現代化 WPF 課堂浮動工具列</h2>
+        <h2 class="text-lg font-bold text-white mb-2">WPF 課堂浮動工具列</h2>
         <p class="text-sm text-slate-400 leading-relaxed">
-          可拖曳置頂膠囊列：一鍵 <strong class="text-slate-200">⛶ 全螢幕</strong>（<code class="text-sky-300">F11</code>/<code class="text-sky-300">Esc</code> 切換管理介面）、課堂白板、可調時間倒數＋大字置頂鐘、不重複課堂抽籤，以及 3 款質感休息遮罩（星空藍／森林綠／暖琥珀）。
+          內建連線狀態燈、⚙ 一鍵改名與 PIN 碼大字彈窗、全螢幕切換、課堂白板、可調時間倒數、不重複抽籤與 3 款質感休息遮罩。
         </p>
       </div>
       <div class="rounded-2xl border border-slate-800 bg-slate-900/60 p-6">
-        <div class="text-2xl mb-3">📦</div>
-        <h2 class="text-lg font-bold text-white mb-2">自動建置與合規封裝</h2>
+        <div class="text-2xl mb-3">🛡️</div>
+        <h2 class="text-lg font-bold text-white mb-2">防殘留與合規封裝</h2>
         <p class="text-sm text-slate-400 leading-relaxed">
-          透過 GitHub Actions 自動打包，並將完整 <code class="text-sky-300">NOTICE.md</code> 納入 <code class="text-sky-300">core\</code> 核心目錄，符合 GPL-3.0 規範。
+          使用 Windows Job Object 綁定子行程，關閉工具列自動清理背景核心不佔用 Port；完整 <code class="text-sky-300">NOTICE.md</code> 隨附於 <code class="text-sky-300">core\</code>。
         </p>
       </div>
     </section>
@@ -78,20 +75,20 @@
       <div class="rounded-2xl border border-slate-800 bg-slate-900/40 p-6 md:p-8">
         <h2 class="text-xl font-bold text-white mb-4">🚀 三步驟快速上課</h2>
         <ol class="space-y-3 text-sm md:text-base text-slate-300 list-decimal list-inside leading-relaxed">
-          <li>點擊上方按鈕直接下載（或至 Releases 頁面展開 <strong class="text-white">Assets</strong> 欄位，點選 <code class="text-sky-300">AirClass-Classroom-Pack.zip</code> 下載）並解壓縮。</li>
-          <li>第一次使用請執行 <code class="text-sky-300">01_第一次使用請先執行_環境設定.bat</code> 完成防火牆與 Bonjour 檢測。</li>
-          <li>點兩下 <code class="text-sky-300">02_啟動投影開始上課.bat</code>，即會自動開啟 UxPlay Studio 投影介面與課堂浮動工具列，iPad 控制中心點選「螢幕鏡像輸出」即可連線投影；按工具列 <strong class="text-sky-300">⛶ 全螢幕</strong>（或 <code class="text-sky-300">F11</code>）可切換純投影大畫面，按 <code class="text-sky-300">Esc</code> 隨時退回管理介面。</li>
+          <li>下載 <code class="text-sky-300">AirClass-Classroom-Pack.zip</code> 並解壓縮。</li>
+          <li>第一次使用請執行 <code class="text-sky-300">01_第一次使用請先執行_環境設定.bat</code> 完成防火牆放行。</li>
+          <li>點兩下 <code class="text-sky-300">02_啟動投影開始上課.bat</code>，即會開啟 WPF 課堂浮動工具列並於背景待命投影，iPad 點選「螢幕鏡像輸出」即可連線。</li>
         </ol>
       </div>
     </section>
 
     <section class="max-w-4xl mx-auto px-4 pb-20">
       <div class="rounded-2xl border border-sky-900/60 bg-slate-900/50 p-6 md:p-8">
-        <h2 class="text-xl font-bold text-white mb-4">⚙️ 如何修改投影裝置名稱與防誤連設定</h2>
+        <h2 class="text-xl font-bold text-white mb-4">⚙️ 如何修改投影裝置名稱與開啟 PIN 碼</h2>
         <ol class="space-y-3 text-sm md:text-base text-slate-300 list-decimal list-inside leading-relaxed">
-          <li>點 UxPlay Studio 左側 <strong class="text-white">Settings</strong> → 修改 <strong class="text-sky-300">Receiver（裝置名稱）</strong>（例如改成 <code class="text-sky-300">203教室</code> 或 <code class="text-sky-300">Hank老師</code>）。</li>
-          <li>儲存後回到 <strong class="text-white">Studio</strong> 分頁，按右上角 <strong class="text-sky-300">Stop receiver</strong> 再重新啟動接收器（或關閉重開程式）；若 iPad 當下正連線中，請先在 iPad 點「停止鏡像輸出」，等約 5 秒重開控制中心即可看到新名稱。</li>
-          <li><strong class="text-amber-300">防誤連建議</strong>：順便在 <strong class="text-white">Settings</strong> 勾選開啟 <strong class="text-amber-300">4 位數 PIN 碼</strong>（<code class="text-slate-200">Require a four-digit AirPlay PIN</code>），避免隔壁班誤連！</li>
+          <li>點選課堂浮動工具列上的 <strong class="text-white">⚙ 設定</strong> 圖示，即可修改 <strong class="text-sky-300">投影裝置名稱</strong>（預設為 <code class="text-sky-300">AirClass-電腦名稱</code>，可改成如 <code class="text-sky-300">203教室</code>）。</li>
+          <li>可依需求勾選 <strong class="text-amber-300">啟用 4 位數 PIN 碼</strong>（防止隔壁班誤連）、YouTube 串流（<code class="text-slate-200">-hls</code>）或連線自動全螢幕。</li>
+          <li>按下 <strong class="text-sky-300">儲存並套用</strong>，工具列會自動重啟背景 <code class="text-sky-300">uxplay.exe</code> 並即時生效；若啟用 PIN 碼，iPad 連線時螢幕中央會自動彈出超大字體 4 位數 PIN 碼視窗！</li>
         </ol>
       </div>
     </section>
@@ -103,13 +100,9 @@
         © 2026 大墩國中 Hank 老師｜教學輔助工具與自動化整合製作
       </p>
       <p class="leading-relaxed">
-        本整合包之無線投影核心基於開源專案
+        本整合包之無線投影核心基於原生開源專案
         <a href="https://github.com/FDH2/UxPlay" target="_blank" rel="noopener" class="text-sky-400 hover:underline">UxPlay</a>
-        （Copyright F. Duncanh &amp; contributors，GPL-3.0）與
-        <a href="https://github.com/inspirezuza/uxplay-studio" target="_blank" rel="noopener" class="text-sky-400 hover:underline">UxPlay Studio</a>
-        （GPL-3.0）建置，並致謝
-        <a href="https://github.com/leapbtw/uxplay-windows" target="_blank" rel="noopener" class="text-sky-400 hover:underline">uxplay-windows</a>
-        與 RPiPlay 原始作者群之貢獻。
+        （Copyright F. Duncanh &amp; contributors，GPL-3.0-or-later）建置，並致謝 RPiPlay 原始作者群之貢獻。
       </p>
       <p class="text-xs text-slate-500">
         Apple、AirPlay、iPad 與 Bonjour 均為 Apple Inc. 之註冊商標；本工具為獨立教學開源整合專案，非 Apple 官方產品。
