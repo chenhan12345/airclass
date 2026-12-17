@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AirPlay 上課投影整合包｜大墩國中 Hank 老師</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-950 text-slate-100 antialiased">
+  <header class="border-b border-slate-800/80 bg-slate-950/80 backdrop-blur sticky top-0 z-20">
+    <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-2.5 font-bold text-lg tracking-tight">
+        <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-sky-500/20 text-sky-400">📡</span>
+        <span>AirClass 上課投影整合包</span>
+      </div>
+      <div class="flex items-center gap-3 text-sm">
+        <a href="https://chenhan12345.github.io/note/" target="_blank" rel="noopener" class="text-slate-300 hover:text-sky-400 transition">課堂白板</a>
+        <a href="https://github.com/chenhan12345/airclass" target="_blank" rel="noopener" class="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 font-medium transition">GitHub</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1">
+    <section class="max-w-5xl mx-auto px-4 py-16 md:py-24 text-center">
+      <span class="inline-block px-3 py-1 rounded-full text-xs font-medium bg-sky-500/15 text-sky-300 border border-sky-500/30 mb-5">
+        GPL-3.0 開源教學整合專案 · 大墩國中 Hank 老師製作
+      </span>
+      <h1 class="text-3xl md:text-5xl font-extrabold tracking-tight text-white mb-6 leading-tight">
+        教室 iPad 無線投影<br class="hidden sm:inline" />一鍵部署與課堂浮動工具包
+      </h1>
+      <p class="max-w-2xl mx-auto text-slate-400 text-base md:text-lg leading-relaxed mb-10">
+        專為教室現場打造的免費免安裝整合包，結合開源 AirPlay 接收核心、自動化防火牆與 Bonjour 環境部署腳本，以及置頂課堂浮動工具列，讓老師上課連線更穩定順手。
+      </p>
+      <div class="flex flex-wrap items-center justify-center gap-4">
+        <a href="https://github.com/chenhan12345/airclass/releases/latest" target="_blank" rel="noopener"
+           class="px-6 py-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold shadow-lg shadow-sky-500/20 transition">
+          ⬇ 前往下載免安裝整合包
+        </a>
+        <a href="https://github.com/chenhan12345/airclass/blob/main/NOTICE.md" target="_blank" rel="noopener"
+           class="px-6 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 font-semibold transition">
+          📜 查看開源授權聲明 (NOTICE)
+        </a>
+      </div>
+    </section>
+
+    <section class="max-w-5xl mx-auto px-4 pb-16 grid gap-6 md:grid-cols-3">
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/60 p-6">
+        <div class="text-2xl mb-3">🛠️</div>
+        <h2 class="text-lg font-bold text-white mb-2">自動化環境部署</h2>
+        <p class="text-sm text-slate-400 leading-relaxed">
+          內建 PowerShell 部署腳本，自動放行 Windows 防火牆（mDNS 5353 與 AirPlay 連接埠）並檢測 Bonjour 服務狀態。
+        </p>
+      </div>
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/60 p-6">
+        <div class="text-2xl mb-3">🧰</div>
+        <h2 class="text-lg font-bold text-white mb-2">課堂輔助浮動工具列</h2>
+        <p class="text-sm text-slate-400 leading-relaxed">
+          可拖曳置頂浮動列，提供一鍵啟動投影接收、快速開啟線上課堂白板、課堂黑屏遮罩與倒數計時器。
+        </p>
+      </div>
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/60 p-6">
+        <div class="text-2xl mb-3">📦</div>
+        <h2 class="text-lg font-bold text-white mb-2">自動建置與合規封裝</h2>
+        <p class="text-sm text-slate-400 leading-relaxed">
+          透過 GitHub Actions 自動打包，並將完整 <code class="text-sky-300">NOTICE.md</code> 納入 <code class="text-sky-300">core\</code> 核心目錄，符合 GPL-3.0 規範。
+        </p>
+      </div>
+    </section>
+
+    <section class="max-w-4xl mx-auto px-4 pb-20">
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/40 p-6 md:p-8">
+        <h2 class="text-xl font-bold text-white mb-4">🚀 三步驟快速上課</h2>
+        <ol class="space-y-3 text-sm md:text-base text-slate-300 list-decimal list-inside leading-relaxed">
+          <li>下載並解壓縮 <code class="text-sky-300">AirClass-Classroom-Pack.zip</code>。</li>
+          <li>第一次使用請執行 <code class="text-sky-300">啟動環境部署(請以系統管理員執行).bat</code> 完成防火牆與 Bonjour 檢測。</li>
+          <li>開啟 <code class="text-sky-300">啟動課堂浮動工具列.bat</code>，iPad 控制中心點選「螢幕鏡像輸出」即可連線投影。</li>
+        </ol>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-slate-800 bg-slate-950/80 py-10 px-4 text-center text-sm text-slate-400">
+    <div class="max-w-4xl mx-auto space-y-3">
+      <p class="text-slate-200 font-semibold">
+        © 2026 大墩國中 Hank 老師｜教學輔助工具與自動化整合製作
+      </p>
+      <p class="leading-relaxed">
+        本整合包之無線投影核心基於開源專案
+        <a href="https://github.com/FDH2/UxPlay" target="_blank" rel="noopener" class="text-sky-400 hover:underline">UxPlay</a>
+        （Copyright F. Duncanh &amp; contributors，GPL-3.0）與
+        <a href="https://github.com/inspirezuza/uxplay-studio" target="_blank" rel="noopener" class="text-sky-400 hover:underline">UxPlay Studio</a>
+        （GPL-3.0）建置，並致謝
+        <a href="https://github.com/leapbtw/uxplay-windows" target="_blank" rel="noopener" class="text-sky-400 hover:underline">uxplay-windows</a>
+        與 RPiPlay 原始作者群之貢獻。
+      </p>
+      <p class="text-xs text-slate-500">
+        Apple、AirPlay、iPad 與 Bonjour 均為 Apple Inc. 之註冊商標；本工具為獨立教學開源整合專案，非 Apple 官方產品。
+      </p>
+    </div>
+  </footer>
+</body>
+</html>
