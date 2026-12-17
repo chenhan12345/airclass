@@ -21,12 +21,18 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path "staging\core", "staging\scripts", "staging\tools" | Out-Null
 
-          # 下載上游開源核心 (UxPlay Studio / uxplay-windows) 至 staging\core\
+          # 下載上游 x64 免安裝核心 (UxPlay Studio x64 portable -> uxplay-windows) 至 staging\core\
           $downloaded = $false
           foreach ($repo in @("inspirezuza/uxplay-studio", "leapbtw/uxplay-windows")) {
             try {
               $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/releases/latest" -Headers @{ "User-Agent" = "AirClassBuilder" }
-              $asset = $rel.assets | Where-Object { $_.name -match '\.(zip|exe)$' } | Select-Object -First 1
+              $asset = $rel.assets | Where-Object { $_.name -match 'x64.*portable.*\.zip$' } | Select-Object -First 1
+              if (-not $asset) {
+                $asset = $rel.assets | Where-Object { $_.name -match 'x64.*\.zip$' } | Select-Object -First 1
+              }
+              if (-not $asset) {
+                $asset = $rel.assets | Where-Object { $_.name -match '\.(zip|exe)$' -and $_.name -notmatch 'arm64' } | Select-Object -First 1
+              }
               if ($asset) {
                 $dest = Join-Path "staging\core" $asset.name
                 Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $dest
