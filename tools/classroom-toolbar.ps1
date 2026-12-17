@@ -307,62 +307,60 @@ $btnTimer.Add_Click({
         return
     }
     if (-not $script:timerWin) {
-        $tw = Parse-Xaml $timerXaml
-        $tw.Left = [Math]::Max(10, $win.Left + 80)
-        $tw.Top  = $win.Top + 56
-        $tw.Add_MouseLeftButtonDown({ try { $tw.DragMove() } catch {} })
-        $tw.FindName("TClose").Add_Click({ $tw.Hide() })
-        $tw.FindName("TApply").Add_Click({
+        $script:timerWin = Parse-Xaml $timerXaml
+        $script:timerWin.Left = [Math]::Max(10, $win.Left + 80)
+        $script:timerWin.Top  = $win.Top + 56
+        $script:timerWin.Add_MouseLeftButtonDown({ try { $script:timerWin.DragMove() } catch {} })
+        $script:timerWin.FindName("TClose").Add_Click({ $script:timerWin.Hide() })
+        $script:timerWin.FindName("TApply").Add_Click({
             $m = 0; $s = 0
-            [void][int]::TryParse($tw.FindName("InMin").Text, [ref]$m)
-            [void][int]::TryParse($tw.FindName("InSec").Text, [ref]$s)
+            [void][int]::TryParse($script:timerWin.FindName("InMin").Text, [ref]$m)
+            [void][int]::TryParse($script:timerWin.FindName("InSec").Text, [ref]$s)
             $script:timerRunning = $false; $cdTimer.Stop()
             Set-CountdownSeconds ($m * 60 + $s)
         })
-        $tw.FindName("P1").Add_Click({ $script:timerRunning = $false; $cdTimer.Stop(); Set-CountdownSeconds 60 })
-        $tw.FindName("P3").Add_Click({ $script:timerRunning = $false; $cdTimer.Stop(); Set-CountdownSeconds 180 })
-        $tw.FindName("P5").Add_Click({ $script:timerRunning = $false; $cdTimer.Stop(); Set-CountdownSeconds 300 })
-        $tw.FindName("P10").Add_Click({ $script:timerRunning = $false; $cdTimer.Stop(); Set-CountdownSeconds 600 })
-        $tw.FindName("PPlus30").Add_Click({
+        $script:timerWin.FindName("P1").Add_Click({ $script:timerRunning = $false; $cdTimer.Stop(); Set-CountdownSeconds 60 })
+        $script:timerWin.FindName("P3").Add_Click({ $script:timerRunning = $false; $cdTimer.Stop(); Set-CountdownSeconds 180 })
+        $script:timerWin.FindName("P5").Add_Click({ $script:timerRunning = $false; $cdTimer.Stop(); Set-CountdownSeconds 300 })
+        $script:timerWin.FindName("P10").Add_Click({ $script:timerRunning = $false; $cdTimer.Stop(); Set-CountdownSeconds 600 })
+        $script:timerWin.FindName("PPlus30").Add_Click({
             $script:leftSec = [Math]::Min(5999, $script:leftSec + 30)
             if ($script:leftSec -gt $script:totalSec) { $script:totalSec = $script:leftSec }
-            $tw.FindName("TStatus").Text = ""
+            $script:timerWin.FindName("TStatus").Text = ""
             Update-TimerUI
         })
-        $tw.FindName("PMinus30").Add_Click({
+        $script:timerWin.FindName("PMinus30").Add_Click({
             $script:leftSec = [Math]::Max(5, $script:leftSec - 30)
             Update-TimerUI
         })
-        $tw.FindName("TStart").Add_Click({
+        $script:timerWin.FindName("TStart").Add_Click({
             if ($script:leftSec -le 0) { $script:leftSec = $script:totalSec }
-            $tw.FindName("TStatus").Text = ""
+            $script:timerWin.FindName("TStatus").Text = ""
             $script:timerRunning = -not $script:timerRunning
             if ($script:timerRunning) { $cdTimer.Start() } else { $cdTimer.Stop() }
             Update-TimerUI
         })
-        $tw.FindName("TReset").Add_Click({
+        $script:timerWin.FindName("TReset").Add_Click({
             $script:timerRunning = $false; $cdTimer.Stop()
             $script:leftSec = $script:totalSec
-            $tw.FindName("TStatus").Text = ""
+            $script:timerWin.FindName("TStatus").Text = ""
             Update-TimerUI
         })
-        $tw.FindName("TBig").Add_Click({
+        $script:timerWin.FindName("TBig").Add_Click({
             if ($script:bigWin -and $script:bigWin.IsVisible) {
                 $script:bigWin.Hide()
             } else {
                 if (-not $script:bigWin) {
-                    $bw = Parse-Xaml $bigClockXaml
-                    $bw.Left = $workArea.Width - 280
-                    $bw.Top  = 64
-                    $bw.Add_MouseLeftButtonDown({ try { $bw.DragMove() } catch {} })
-                    $bw.Add_MouseDoubleClick({ $bw.Hide() })
-                    $script:bigWin = $bw
+                    $script:bigWin = Parse-Xaml $bigClockXaml
+                    $script:bigWin.Left = $workArea.Width - 280
+                    $script:bigWin.Top  = 64
+                    $script:bigWin.Add_MouseLeftButtonDown({ try { $script:bigWin.DragMove() } catch {} })
+                    $script:bigWin.Add_MouseDoubleClick({ $script:bigWin.Hide() })
                 }
                 $script:bigWin.Show()
                 Update-TimerUI
             }
         })
-        $script:timerWin = $tw
     }
     $script:timerWin.Show()
     Update-TimerUI
@@ -434,8 +432,21 @@ $lotXaml = @"
 "@
 
 $script:lotWin = $null
+$script:rollTimer = $null
 $script:drawnList = New-Object System.Collections.Generic.List[int]
 $script:rng = New-Object System.Random
+
+function Refresh-LotteryStatus {
+    if (-not $script:lotWin) { return }
+    $s = 1; $e = 30
+    [void][int]::TryParse($script:lotWin.FindName("LStart").Text, [ref]$s)
+    [void][int]::TryParse($script:lotWin.FindName("LEnd").Text, [ref]$e)
+    if ($e -lt $s) { $e = $s }
+    $noRep = [bool]$script:lotWin.FindName("LNoRepeat").IsChecked
+    $pool = @($s..$e | Where-Object { -not ($noRep -and $script:drawnList.Contains($_)) })
+    $script:lotWin.FindName("LRemain").Text = "剩餘：$($pool.Count) 人"
+    $script:lotWin.FindName("LHistory").Text = if ($script:drawnList.Count -gt 0) { "已抽出：" + ($script:drawnList -join "、") } else { "已抽出：尚無" }
+}
 
 $btnLottery.Add_Click({
     if ($script:lotWin -and $script:lotWin.IsVisible) {
@@ -443,75 +454,66 @@ $btnLottery.Add_Click({
         return
     }
     if (-not $script:lotWin) {
-        $lw = Parse-Xaml $lotXaml
-        $lw.Left = [Math]::Max(10, $win.Left + 150)
-        $lw.Top  = $win.Top + 56
-        $lw.Add_MouseLeftButtonDown({ try { $lw.DragMove() } catch {} })
-        $lw.FindName("LClose").Add_Click({ $lw.Hide() })
+        $script:lotWin = Parse-Xaml $lotXaml
+        $script:lotWin.Left = [Math]::Max(10, $win.Left + 150)
+        $script:lotWin.Top  = $win.Top + 56
+        $script:lotWin.Add_MouseLeftButtonDown({ try { $script:lotWin.DragMove() } catch {} })
+        $script:lotWin.FindName("LClose").Add_Click({ $script:lotWin.Hide() })
 
-        $refreshLotStatus = {
-            $s = 1; $e = 30
-            [void][int]::TryParse($lw.FindName("LStart").Text, [ref]$s)
-            [void][int]::TryParse($lw.FindName("LEnd").Text, [ref]$e)
-            if ($e -lt $s) { $e = $s }
-            $pool = @($s..$e | Where-Object { -not ($lw.FindName("LNoRepeat").IsChecked -and $script:drawnList.Contains($_)) })
-            $lw.FindName("LRemain").Text = "剩餘：$($pool.Count) 人"
-            $lw.FindName("LHistory").Text = if ($script:drawnList.Count -gt 0) { "已抽出：" + ($script:drawnList -join "、") } else { "已抽出：尚無" }
-        }
-
-        $lw.FindName("LReset").Add_Click({
+        $script:lotWin.FindName("LReset").Add_Click({
             $script:drawnList.Clear()
-            $lw.FindName("LResult").Text = "準備抽籤"
-            & $refreshLotStatus
+            $script:lotWin.FindName("LResult").Text = "準備抽籤"
+            Refresh-LotteryStatus
         })
 
-        $rollTimer = New-Object System.Windows.Threading.DispatcherTimer
-        $rollTimer.Interval = [TimeSpan]::FromMilliseconds(55)
+        $script:rollTimer = New-Object System.Windows.Threading.DispatcherTimer
+        $script:rollTimer.Interval = [TimeSpan]::FromMilliseconds(55)
         $script:rollStep = 0
         $script:finalPick = @()
 
-        $rollTimer.Add_Tick({
+        $script:rollTimer.Add_Tick({
             $script:rollStep++
             $s = 1; $e = 30
-            [void][int]::TryParse($lw.FindName("LStart").Text, [ref]$s)
-            [void][int]::TryParse($lw.FindName("LEnd").Text, [ref]$e)
+            [void][int]::TryParse($script:lotWin.FindName("LStart").Text, [ref]$s)
+            [void][int]::TryParse($script:lotWin.FindName("LEnd").Text, [ref]$e)
             if ($e -lt $s) { $e = $s }
             if ($script:rollStep -lt 16) {
                 $fake = for ($i = 0; $i -lt $script:finalPick.Count; $i++) { $script:rng.Next($s, $e + 1) }
-                $lw.FindName("LResult").Text = ($fake -join "、") + " 號"
+                $script:lotWin.FindName("LResult").Text = ($fake -join "、") + " 號"
             } else {
-                $rollTimer.Stop()
-                $lw.FindName("LResult").Text = ($script:finalPick -join "、") + " 號"
-                $lw.FindName("LDraw").IsEnabled = $true
-                if ($lw.FindName("LNoRepeat").IsChecked) {
+                $script:rollTimer.Stop()
+                $script:lotWin.FindName("LResult").Text = ($script:finalPick -join "、") + " 號"
+                $script:lotWin.FindName("LDraw").IsEnabled = $true
+                if ($script:lotWin.FindName("LNoRepeat").IsChecked) {
                     foreach ($n in $script:finalPick) { if (-not $script:drawnList.Contains($n)) { $script:drawnList.Add($n) } }
                 }
-                & $refreshLotStatus
+                Refresh-LotteryStatus
                 [System.Media.SystemSounds]::Asterisk.Play()
             }
         })
 
-        $lw.FindName("LDraw").Add_Click({
+        $script:lotWin.FindName("LDraw").Add_Click({
             $s = 1; $e = 30; $cnt = 1
-            [void][int]::TryParse($lw.FindName("LStart").Text, [ref]$s)
-            [void][int]::TryParse($lw.FindName("LEnd").Text, [ref]$e)
-            [void][int]::TryParse($lw.FindName("LCount").Text, [ref]$cnt)
+            [void][int]::TryParse($script:lotWin.FindName("LStart").Text, [ref]$s)
+            [void][int]::TryParse($script:lotWin.FindName("LEnd").Text, [ref]$e)
+            [void][int]::TryParse($script:lotWin.FindName("LCount").Text, [ref]$cnt)
             if ($e -lt $s) { $e = $s }
             $cnt = [Math]::Max(1, [Math]::Min(10, $cnt))
-            $pool = @($s..$e | Where-Object { -not ($lw.FindName("LNoRepeat").IsChecked -and $script:drawnList.Contains($_)) })
+            $noRep = [bool]$script:lotWin.FindName("LNoRepeat").IsChecked
+            $pool = @($s..$e | Where-Object { -not ($noRep -and $script:drawnList.Contains($_)) })
             if ($pool.Count -eq 0) {
-                $lw.FindName("LResult").Text = "已全部抽完"
+                $script:lotWin.FindName("LResult").Text = "已全部抽完"
                 return
             }
             $take = [Math]::Min($cnt, $pool.Count)
             $script:finalPick = @($pool | Get-Random -Count $take)
             $script:rollStep = 0
-            $lw.FindName("LDraw").IsEnabled = $false
-            $rollTimer.Start()
+            $script:lotWin.FindName("LDraw").IsEnabled = $false
+            $script:rollTimer.Start()
         })
-        $script:lotWin = $lw
     }
     $script:lotWin.Show()
+    Refresh-LotteryStatus
 })
 
 # ============================================================
@@ -612,6 +614,10 @@ $clockTimer.Add_Tick({
     }
 })
 
+$script:shadeBg  = $null
+$script:shadeMsg = $null
+$script:shadeBox = $null
+
 $btnShade.Add_Click({
     if ($script:shadeWin -and $script:shadeWin.IsVisible) {
         $script:shadeWin.Hide()
@@ -619,25 +625,24 @@ $btnShade.Add_Click({
         return
     }
     if (-not $script:shadeWin) {
-        $sw = Parse-Xaml $shadeXaml
-        $bg = $sw.FindName("ShadeBg")
-        $msg = $sw.FindName("ShadeMsg")
-        $box = $sw.FindName("CustomMsgBox")
-        $script:shadeTimerPill = $sw.FindName("ShadeTimerPill")
-        $script:shadeTimerText = $sw.FindName("ShadeTimerText")
+        $script:shadeWin       = Parse-Xaml $shadeXaml
+        $script:shadeBg        = $script:shadeWin.FindName("ShadeBg")
+        $script:shadeMsg       = $script:shadeWin.FindName("ShadeMsg")
+        $script:shadeBox       = $script:shadeWin.FindName("CustomMsgBox")
+        $script:shadeTimerPill = $script:shadeWin.FindName("ShadeTimerPill")
+        $script:shadeTimerText = $script:shadeWin.FindName("ShadeTimerText")
 
-        $sw.FindName("Msg1").Add_Click({ $msg.Text = "請先完成習作，稍後檢討"; $box.Text = $msg.Text })
-        $sw.FindName("Msg2").Add_Click({ $msg.Text = "下課休息時間，請記得喝水走動"; $box.Text = $msg.Text })
-        $sw.FindName("Msg3").Add_Click({ $msg.Text = "小組討論進行中，請輕聲交流"; $box.Text = $msg.Text })
-        $sw.FindName("Msg4").Add_Click({ $msg.Text = "請安靜閱讀，準備開始上課"; $box.Text = $msg.Text })
-        $sw.FindName("ApplyMsg").Add_Click({ if ($box.Text.Trim()) { $msg.Text = $box.Text.Trim() } })
+        $script:shadeWin.FindName("Msg1").Add_Click({ $script:shadeMsg.Text = "請先完成習作，稍後檢討"; $script:shadeBox.Text = $script:shadeMsg.Text })
+        $script:shadeWin.FindName("Msg2").Add_Click({ $script:shadeMsg.Text = "下課休息時間，請記得喝水走動"; $script:shadeBox.Text = $script:shadeMsg.Text })
+        $script:shadeWin.FindName("Msg3").Add_Click({ $script:shadeMsg.Text = "小組討論進行中，請輕聲交流"; $script:shadeBox.Text = $script:shadeMsg.Text })
+        $script:shadeWin.FindName("Msg4").Add_Click({ $script:shadeMsg.Text = "請安靜閱讀，準備開始上課"; $script:shadeBox.Text = $script:shadeMsg.Text })
+        $script:shadeWin.FindName("ApplyMsg").Add_Click({ if ($script:shadeBox.Text.Trim()) { $script:shadeMsg.Text = $script:shadeBox.Text.Trim() } })
 
-        $sw.FindName("ThemeBlue").Add_Click({ Set-ShadeTheme $bg "#0F172A" "#1E3A8A" })
-        $sw.FindName("ThemeGreen").Add_Click({ Set-ShadeTheme $bg "#06281E" "#065F46" })
-        $sw.FindName("ThemeWarm").Add_Click({ Set-ShadeTheme $bg "#1C1917" "#78350F" })
-        $sw.FindName("ShadeExit").Add_Click({ $sw.Hide(); $clockTimer.Stop() })
-        $sw.Add_KeyDown({ if ($_.Key -eq "Escape") { $sw.Hide(); $clockTimer.Stop() } })
-        $script:shadeWin = $sw
+        $script:shadeWin.FindName("ThemeBlue").Add_Click({ Set-ShadeTheme $script:shadeBg "#0F172A" "#1E3A8A" })
+        $script:shadeWin.FindName("ThemeGreen").Add_Click({ Set-ShadeTheme $script:shadeBg "#06281E" "#065F46" })
+        $script:shadeWin.FindName("ThemeWarm").Add_Click({ Set-ShadeTheme $script:shadeBg "#1C1917" "#78350F" })
+        $script:shadeWin.FindName("ShadeExit").Add_Click({ $script:shadeWin.Hide(); $clockTimer.Stop() })
+        $script:shadeWin.Add_KeyDown({ if ($_.Key -eq "Escape") { $script:shadeWin.Hide(); $clockTimer.Stop() } })
     }
     $now = Get-Date
     $script:shadeWin.FindName("ShadeClock").Text = $now.ToString("HH:mm:ss")
