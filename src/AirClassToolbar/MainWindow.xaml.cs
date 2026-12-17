@@ -1,0 +1,219 @@
+using System;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Forms;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Threading;
+using AirClassToolbar.Services;
+using AirClassToolbar.Windows;
+
+namespace AirClassToolbar;
+
+public partial class MainWindow : Window
+{
+    [DllImport("user32.dll")]
+    private static extern bool SetForegroundWindow(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+
+    private readonly PinWindow _pinWin = new();
+    private readonly SettingsWindow _settingsWin = new();
+    private readonly TimerWindow _timerWin = new();
+    private readonly LotteryWindow _lotteryWin = new();
+    private readonly ShadeWindow _shadeWin = new();
+    private readonly DispatcherTimer _topmostGuard = new() { Interval = TimeSpan.FromMilliseconds(900) };
+
+    private AppSettings _settings;
+    private bool _collapsed;
+
+    public MainWindow()
+    {
+        InitializeComponent();
+
+        var wa = SystemParameters.WorkArea;
+        Left = Math.Max(10, (wa.Width - 650) / 2);
+        Top = 10;
+
+        _settings = SettingsStore.Load();
+
+        App.UxPlay.StateChanged += OnUxPlayStateChanged;
+        App.UxPlay.PinDetected += OnPinDetected;
+        App.UxPlay.Connected += OnUxPlayConnected;
+        _settingsWin.SettingsApplied += OnSettingsApplied;
+        _timerWin.TimerTicked += OnTimerTicked;
+
+        _topmostGuard.Tick += (_, _) =>
+        {
+            if (IsVisible && !Topmost) Topmost = true;
+        };
+        _topmostGuard.Start();
+
+        App.UxPlay.Start(_settings);
+    }
+
+    private void OnUxPlayStateChanged(UxPlayState state, string msg)
+    {
+        Dispatcher.BeginInvoke(() =>
+        {
+            string hex = state switch
+            {
+                UxPlayState.Standby => "#F59E0B",
+                UxPlayState.Connected => "#22C55E",
+                UxPlayState.Error => "#EF4444",
+                _ => "#64748B"
+            };
+            StatusDot.Fill = (System.Windows.Media.Brush)new BrushConverter().ConvertFromString(hex)!;
+            string stateLabel = state switch
+            {
+                UxPlayState.Standby => "待命中",
+                UxPlayState.Connected => "已連線",
+                UxPlayState.Error => "異常",
+                _ => "已停止"
+            };
+            StatusDot.ToolTip = $"目前投影名稱：{_settings.DeviceName}\n狀態：{stateLabel}（{msg}）";
+        });
+    }
+
+    private void OnPinDetected(string pin)
+    {
+        Dispatcher.BeginInvoke(() => _pinWin.ShowPin(pin));
+    }
+
+    private void OnUxPlayConnected()
+    {
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (_pinWin.IsVisible) _pinWin.Hide();
+            Topmost = true;
+        });
+    }
+
+    private void OnSettingsApplied(AppSettings updated)
+    {
+        _settings = updated;
+        App.UxPlay.Start(_settings);
+    }
+
+    private void OnTimerTicked(string txt, bool running, bool urgent, System.Windows.Media.Brush brush)
+    {
+        if (running)
+        {
+            BtnTimer.Content = txt;
+            BtnTimer.Background = (System.Windows.Media.Brush)new BrushConverter().ConvertFromString(urgent ? "#B91C1C" : "#0F766E")!;
+        }
+        else
+        {
+            BtnTimer.Content = "倒數";
+            BtnTimer.Background = (System.Windows.Media.Brush)new BrushConverter().ConvertFromString("#0F766E")!;
+        }
+
+        if (_shadeWin.IsVisible)
+        {
+            bool showPill = running || _timerWin.LeftSeconds != _timerWin.TotalSeconds;
+            _shadeWin.UpdateCountdown(showPill, txt, brush);
+        }
+    }
+
+    private void OnDrag(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ButtonState == MouseButtonState.Pressed)
+        {
+            try { DragMove(); } catch { }
+        }
+    }
+
+    private void OnSettingsClick(object sender, RoutedEventArgs e)
+    {
+        if (_settingsWin.IsVisible) { _settingsWin.Hide(); return; }
+        _settingsWin.LoadFrom(_settings);
+        _settingsWin.Left = Math.Max(10, Left);
+        _settingsWin.Top = Top + 56;
+        _settingsWin.Show();
+    }
+
+    private void OnRestartClick(object sender, RoutedEventArgs e)
+    {
+        if (_pinWin.IsVisible) _pinWin.Hide();
+        App.UxPlay.Start(_settings);
+    }
+
+    private void OnFullscreenClick(object sender, RoutedEventArgs e)
+    {
+        var proc = Process.GetProcessesByName("uxplay")
+            .FirstOrDefault(p => p.MainWindowHandle != IntPtr.Zero);
+
+        if (proc != null)
+        {
+            ShowWindow(proc.MainWindowHandle, 9);
+            SetForegroundWindow(proc.MainWindowHandle);
+            SendKeys.SendWait("{F11}");
+            Topmost = true;
+        }
+        else
+        {
+            System.Windows.MessageBox.Show("目前尚未偵測到投影畫面視窗（請先從 iPad 連線鏡像）。", "AirClass", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+    }
+
+    private void OnBoardClick(object sender, RoutedEventArgs e)
+    {
+        Process.Start(new ProcessStartInfo("https://chenhan12345.github.io/note/") { UseShellExecute = true });
+    }
+
+    private void OnTimerClick(object sender, RoutedEventArgs e)
+    {
+        if (_timerWin.IsVisible) { _timerWin.Hide(); return; }
+        _timerWin.Left = Math.Max(10, Left + 120);
+        _timerWin.Top = Top + 56;
+        _timerWin.Show();
+        _timerWin.UpdateUI();
+    }
+
+    private void OnLotteryClick(object sender, RoutedEventArgs e)
+    {
+        if (_lotteryWin.IsVisible) { _lotteryWin.Hide(); return; }
+        _lotteryWin.Left = Math.Max(10, Left + 180);
+        _lotteryWin.Top = Top + 56;
+        _lotteryWin.Show();
+        _lotteryWin.RefreshStatus();
+    }
+
+    private void OnShadeClick(object sender, RoutedEventArgs e)
+    {
+        if (_shadeWin.IsVisible)
+        {
+            _shadeWin.HideShade();
+            return;
+        }
+        _shadeWin.ShowShade();
+        bool showPill = _timerWin.IsRunning || _timerWin.LeftSeconds != _timerWin.TotalSeconds;
+        var brush = (System.Windows.Media.Brush)new BrushConverter().ConvertFromString("#38BDF8")!;
+        _shadeWin.UpdateCountdown(showPill, $"{_timerWin.LeftSeconds / 60:00}:{_timerWin.LeftSeconds % 60:00}", brush);
+        Activate();
+    }
+
+    private void OnCollapseClick(object sender, RoutedEventArgs e)
+    {
+        _collapsed = !_collapsed;
+        ToolGroup.Visibility = _collapsed ? Visibility.Collapsed : Visibility.Visible;
+        BtnMin.Content = _collapsed ? "＋" : "—";
+    }
+
+    private void OnCloseClick(object sender, RoutedEventArgs e) => Close();
+
+    private void OnWindowClosing(object? sender, CancelEventArgs e)
+    {
+        _topmostGuard.Stop();
+        App.UxPlay.Dispose();
+        _pinWin.Close();
+        _settingsWin.Close();
+        _timerWin.ShutdownAll();
+        _lotteryWin.Close();
+        _shadeWin.Close();
+    }
+}

@@ -1,0 +1,13 @@
+<Window x:Class="AirClassToolbar.Windows.BigClockWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="大字倒數" WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        Topmost="True" SizeToContent="WidthAndHeight" ShowInTaskbar="False"
+        FontFamily="Microsoft JhengHei UI" MouseLeftButtonDown="OnDrag" MouseDoubleClick="OnDoubleClick">
+  <Border CornerRadius="18" Background="#E60F172A" BorderBrush="#38BDF8" BorderThickness="1.5" Padding="20,10" Cursor="SizeAll">
+    <StackPanel>
+      <TextBlock x:Name="BigTxt" Text="03:00" Foreground="#38BDF8" FontSize="68" FontWeight="Bold" HorizontalAlignment="Center"/>
+      <TextBlock Text="按兩下關閉大字顯示" Foreground="#94A3B8" FontSize="11" HorizontalAlignment="Center"/>
+    </StackPanel>
+  </Border>
+</Window>
