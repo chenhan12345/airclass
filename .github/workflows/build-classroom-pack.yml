@@ -1,0 +1,74 @@
+name: Build AirClass Classroom Pack
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Prepare staging directory and download core
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "staging\core", "staging\scripts", "staging\tools" | Out-Null
+
+          # 下載上游開源核心 (UxPlay Studio / uxplay-windows) 至 staging\core\
+          $downloaded = $false
+          foreach ($repo in @("inspirezuza/uxplay-studio", "leapbtw/uxplay-windows")) {
+            try {
+              $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/releases/latest" -Headers @{ "User-Agent" = "AirClassBuilder" }
+              $asset = $rel.assets | Where-Object { $_.name -match '\.(zip|exe)$' } | Select-Object -First 1
+              if ($asset) {
+                $dest = Join-Path "staging\core" $asset.name
+                Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $dest
+                if ($asset.name -match '\.zip$') {
+                  Expand-Archive -Path $dest -DestinationPath "staging\core" -Force
+                  Remove-Item $dest -Force
+                }
+                Write-Host "Downloaded upstream core from $repo ($($asset.name))"
+                $downloaded = $true
+                break
+              }
+            } catch {
+              Write-Warning "Skipping $repo : $_"
+            }
+          }
+          if (-not $downloaded) {
+            Write-Warning "Upstream release binary not fetched automatically; core\ contains NOTICE.md only."
+          }
+
+          # 複製開源出處與 GPL-3.0 授權聲明至 staging\core\（符合 GPL-3.0 規範）
+          Copy-Item -Path "NOTICE.md" -Destination "staging\core\NOTICE.md" -Force
+          Copy-Item -Path "NOTICE.md" -Destination "staging\NOTICE.md" -Force
+          Copy-Item -Path "README.md" -Destination "staging\README.md" -Force
+          Copy-Item -Path "scripts\*" -Destination "staging\scripts\" -Recurse -Force
+          Copy-Item -Path "tools\*" -Destination "staging\tools\" -Recurse -Force
+          Copy-Item -Path "*.bat" -Destination "staging\" -Force
+
+      - name: Package AirClass-Classroom-Pack.zip
+        shell: pwsh
+        run: |
+          Compress-Archive -Path "staging\*" -DestinationPath "AirClass-Classroom-Pack.zip" -Force
+          Get-Item "AirClass-Classroom-Pack.zip" | Select-Object Name, Length
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AirClass-Classroom-Pack
+          path: AirClass-Classroom-Pack.zip
+
+      - name: Create GitHub Release on tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: AirClass-Classroom-Pack.zip
+          generate_release_notes: true
