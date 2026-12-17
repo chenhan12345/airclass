@@ -3,7 +3,7 @@
 由 **大墩國中 Hank 老師** 整合製作之教室無線投影與教學輔助整合包，提供 **自動化環境部署腳本**、**課堂輔助浮動工具列** 與 **GitHub Actions 免安裝包自動建置**。
 
 🌐 **專案說明頁**：https://chenhan12345.github.io/airclass/  
-📦 **免安裝整合包下載**：[GitHub Releases](https://github.com/chenhan12345/airclass/releases/latest)
+📦 **直接下載整合包**：[AirClass-Classroom-Pack.zip](https://github.com/chenhan12345/airclass/releases/latest/download/AirClass-Classroom-Pack.zip)（或至 [GitHub Releases](https://github.com/chenhan12345/airclass/releases/latest) 展開 **Assets** 點選 **`AirClass-Classroom-Pack.zip`**，勿下載 `Source code`）
 
 ---
 
@@ -21,7 +21,7 @@
 
 ## 🚀 快速使用
 
-1. 前往 [Releases](https://github.com/chenhan12345/airclass/releases)（或 Actions Artifacts）下載最新 `AirClass-Classroom-Pack.zip` 並解壓縮。
+1. 點選上方連結直接下載（或前往 [Releases](https://github.com/chenhan12345/airclass/releases/latest) 展開下方 **Assets** 欄位，下載 **`AirClass-Classroom-Pack.zip`**）並解壓縮。
 2. 右鍵以系統管理員身分執行 `啟動環境部署(請以系統管理員執行).bat` 完成防火牆與 Bonjour 環境檢查。
 3. 執行 `啟動課堂浮動工具列.bat` 或啟動 `core\` 內的接收程式，即可從 iPad「螢幕鏡像輸出」連線投影。
 
