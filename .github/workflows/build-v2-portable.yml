@@ -1,0 +1,159 @@
+name: Build AirClass v2 Portable (Native UxPlay)
+
+on:
+  workflow_dispatch:
+    inputs:
+      use_bonjour:
+        description: "Use Apple Bonjour DNS-SD instead of built-in mDNS"
+        required: false
+        type: boolean
+        default: false
+  push:
+    tags:
+      - "v2.*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-uxplay:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - name: Setup MSYS2 UCRT64
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            git
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-openssl
+            mingw-w64-ucrt-x86_64-libplist
+            mingw-w64-ucrt-x86_64-gstreamer
+            mingw-w64-ucrt-x86_64-gst-plugins-base
+            mingw-w64-ucrt-x86_64-gst-plugins-good
+            mingw-w64-ucrt-x86_64-gst-plugins-bad
+            mingw-w64-ucrt-x86_64-gst-libav
+
+      - name: Clone and build FDH2/UxPlay
+        run: |
+          set -e
+          git clone --depth 1 https://github.com/FDH2/UxPlay.git uxplay-src
+          cd uxplay-src
+          CMAKE_FLAGS="-G Ninja -DCMAKE_BUILD_TYPE=Release"
+          if [ "${{ inputs.use_bonjour }}" = "true" ]; then
+            CMAKE_FLAGS="$CMAKE_FLAGS -DUSE_DNS_SD=1"
+          fi
+          cmake -B build $CMAKE_FLAGS
+          cmake --build build -j"$(nproc)"
+
+      - name: Package slim core/bin and core/lib/gstreamer-1.0
+        run: |
+          set -e
+          mkdir -p core/bin core/lib/gstreamer-1.0
+          cp uxplay-src/build/uxplay.exe core/bin/
+
+          # 複製 GStreamer 外掛並排除 AirPlay/HLS 用不到的肥大外掛
+          EXCLUDE_REGEX="opencv|vulkan|gtk|qt|qml|webrtc|srt|zbar|chromaprint|ladspa|lv2|mpeg2enc|x265|svtav1|aom|vpx|assrender|resindvd|dvd|openexr|spandsp|wildmidi|flite|gme|modplug|openmpt|fluidsynth|teletext|soup|curl"
+          for dll in /ucrt64/lib/gstreamer-1.0/*.dll; do
+            base=$(basename "$dll")
+            if echo "$base" | grep -qiE "$EXCLUDE_REGEX"; then
+              continue
+            fi
+            cp "$dll" core/lib/gstreamer-1.0/
+          done
+
+          # 收集 uxplay.exe 與保留外掛的所有 /ucrt64/bin 相依 DLL
+          ldd core/bin/uxplay.exe core/lib/gstreamer-1.0/*.dll \
+            | awk '/=> \/ucrt64\/bin\// {print $3}' \
+            | sort -u \
+            | xargs -r -I{} cp -u "{}" core/bin/
+
+          ls -lh core/bin/uxplay.exe
+          echo "Total core/bin DLLs: $(ls core/bin/*.dll | wc -l)"
+          echo "Total GStreamer plugins: $(ls core/lib/gstreamer-1.0/*.dll | wc -l)"
+
+      - name: Upload uxplay-core artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: uxplay-core
+          path: core/
+
+  build-wpf:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Publish WPF Classroom Toolbar
+        shell: pwsh
+        run: |
+          dotnet publish src/AirClassToolbar/AirClassToolbar.csproj `
+            -c Release `
+            -r win-x64 `
+            --self-contained true `
+            -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true `
+            -o out/wpf
+
+      - name: Upload wpf-toolbar artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: wpf-toolbar
+          path: out/wpf/
+
+  assemble:
+    needs: [build-uxplay, build-wpf]
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download uxplay-core
+        uses: actions/download-artifact@v4
+        with:
+          name: uxplay-core
+          path: staging/core
+
+      - name: Download wpf-toolbar
+        uses: actions/download-artifact@v4
+        with:
+          name: wpf-toolbar
+          path: staging
+
+      - name: Assemble portable classroom pack
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "staging\scripts" | Out-Null
+          Copy-Item -Path "NOTICE.md" -Destination "staging\core\NOTICE.md" -Force
+          Copy-Item -Path "NOTICE.md" -Destination "staging\NOTICE.md" -Force
+          Copy-Item -Path "README.md" -Destination "staging\README.md" -Force
+          Copy-Item -Path "01_第一次使用請先執行_環境設定.bat" -Destination "staging\" -Force
+          Copy-Item -Path "02_啟動投影開始上課.bat" -Destination "staging\" -Force
+          Copy-Item -Path "scripts\setup-airplay-env.ps1" -Destination "staging\scripts\" -Force
+          Compress-Archive -Path "staging\*" -DestinationPath "AirClass-Classroom-Pack.zip" -Force
+          Get-Item "AirClass-Classroom-Pack.zip" | Select-Object Name, Length
+
+      - name: Upload AirClass-Classroom-Pack artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AirClass-Classroom-Pack
+          path: AirClass-Classroom-Pack.zip
+
+      - name: Create GitHub Release on v2.* tag
+        if: startsWith(github.ref, 'refs/tags/v2.')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: AirClass-Classroom-Pack.zip
+          generate_release_notes: true
