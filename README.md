@@ -22,8 +22,8 @@
 ## 🚀 快速使用
 
 1. 點選上方連結直接下載（或前往 [Releases](https://github.com/chenhan12345/airclass/releases/latest) 展開下方 **Assets** 欄位，下載 **`AirClass-Classroom-Pack.zip`**）並解壓縮。
-2. 右鍵以系統管理員身分執行 `啟動環境部署(請以系統管理員執行).bat` 完成防火牆與 Bonjour 環境檢查。
-3. 執行 `啟動課堂浮動工具列.bat` 或啟動 `core\` 內的接收程式，即可從 iPad「螢幕鏡像輸出」連線投影。
+2. 執行 **`01_第一次使用請先執行_環境設定.bat`**（會自動請求系統管理員權限，完成防火牆放行與 Bonjour 環境檢查）。
+3. 點兩下 **`02_啟動投影開始上課.bat`**，即會直接開啟 `core\` 內的 UxPlay Studio 投影主視窗與課堂浮動工具列，iPad 點選「螢幕鏡像輸出」即可連線投影。
 
 ---
 
