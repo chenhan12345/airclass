@@ -1,4 +1,4 @@
-# AirClass - 自動化環境部署腳本 (大墩國中 Hank 老師)
+﻿# AirClass - 自動化環境部署腳本 (大墩國中 Hank 老師)
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 
 $isAdmin = ([Security.Principal.WindowsPrincipal] [Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
