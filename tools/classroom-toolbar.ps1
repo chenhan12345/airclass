@@ -1,4 +1,4 @@
-# AirClass - 課堂輔助浮動工具列 (大墩國中 Hank 老師)
+﻿# AirClass - 課堂輔助浮動工具列 (大墩國中 Hank 老師)
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 
@@ -53,14 +53,11 @@ $btnTimer = New-ToolBtn "⏱️ 3分鐘" 318 72 "#0f766e"
 $btnClose = New-ToolBtn "✕" 394 28 "#7f1d1d"
 
 $btnAir.Add_Click({
-    $exe = $null
-    if (Test-Path $coreDir) {
-        $exe = Get-ChildItem -Path $coreDir -Filter "*.exe" -Recurse | Select-Object -First 1
-    }
-    if ($exe) {
-        Start-Process $exe.FullName -WorkingDirectory $exe.DirectoryName
+    $studioExe = Join-Path $coreDir "uxplay-studio.exe"
+    if (Test-Path $studioExe) {
+        Start-Process $studioExe -WorkingDirectory $coreDir
     } else {
-        [System.Windows.Forms.MessageBox]::Show("請先將 UxPlay / UxPlay Studio 主程式放入 core\ 資料夾，或從 GitHub Releases 下載完整免安裝整合包。", "找不到投影核心", "OK", "Information") | Out-Null
+        [System.Windows.Forms.MessageBox]::Show("找不到 core\uxplay-studio.exe，請確認您下載的是 Assets 內的 AirClass-Classroom-Pack.zip 並已完整解壓縮。", "找不到投影核心", "OK", "Information") | Out-Null
     }
 })
 
