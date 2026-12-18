@@ -51,6 +51,7 @@ public partial class MainWindow : Window
         _shadeWin.ShadeSettingsSaved += s => _settings = s;
         _quickLinksWin.QuickLinksSaved += s => _settings = s;
         _spotlightWin.SpotlightStateChanged += OnSpotlightStateChanged;
+        App.SmartCrop.StateChanged += OnSmartCropStateChanged;
         _timerWin.TimerTicked += OnTimerTicked;
         _timerWin.AlarmStateChanged += OnTimerAlarmChanged;
 
@@ -270,6 +271,76 @@ public partial class MainWindow : Window
         });
     }
 
+    private void OnSmartCropClick(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var (ok, msg) = App.SmartCrop.ToggleOrApply();
+            if (!ok)
+            {
+                System.Windows.MessageBox.Show(msg, "AirClass 智慧去黑邊", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Windows.MessageBox.Show($"去黑邊操作異常：{ex.Message}", "AirClass", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void OnSmartCropModeAClick(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            MenuCropAuto.Header = "✓ 模式 A：智慧偵測黑邊（預設）";
+            MenuCropBrowser.Header = "模式 B：iPad 瀏覽器去頂欄 (10%)";
+            var (ok, msg) = App.SmartCrop.ToggleOrApply(SmartCropMode.AutoBlackBars);
+            if (!ok)
+            {
+                System.Windows.MessageBox.Show(msg, "AirClass 智慧去黑邊", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Windows.MessageBox.Show($"去黑邊模式切換異常：{ex.Message}", "AirClass", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void OnSmartCropModeBClick(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            MenuCropAuto.Header = "模式 A：智慧偵測黑邊（預設）";
+            MenuCropBrowser.Header = "✓ 模式 B：iPad 瀏覽器去頂欄 (10%)";
+            var (ok, msg) = App.SmartCrop.ToggleOrApply(SmartCropMode.IPadBrowserTopBar);
+            if (!ok)
+            {
+                System.Windows.MessageBox.Show(msg, "AirClass 智慧去黑邊", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Windows.MessageBox.Show($"去黑邊模式切換異常：{ex.Message}", "AirClass", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void OnSmartCropRestoreClick(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            App.SmartCrop.Restore(silent: false);
+        }
+        catch { }
+    }
+
+    private void OnSmartCropStateChanged(bool active, string msg)
+    {
+        Dispatcher.BeginInvoke(() =>
+        {
+            BtnSmartCrop.Background = (System.Windows.Media.Brush)new BrushConverter().ConvertFromString(active ? "#0D9488" : "#334155")!;
+            BtnSmartCrop.Content = active ? "✂️ 還原" : "✂️ 去黑邊";
+        });
+    }
+
     private void OnCollapseClick(object sender, RoutedEventArgs e)
     {
         _collapsed = !_collapsed;
@@ -282,6 +353,7 @@ public partial class MainWindow : Window
     private void OnWindowClosing(object? sender, CancelEventArgs e)
     {
         _topmostGuard.Stop();
+        try { App.SmartCrop.Restore(silent: true); } catch { }
         App.UxPlay.Dispose();
         _pinWin.Close();
         _settingsWin.Close();
