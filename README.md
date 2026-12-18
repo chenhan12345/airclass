@@ -26,6 +26,12 @@
 
 ---
 
+## 🛠️ 開發、除錯與發佈規範
+
+- 完整建置、Bonjour/GStreamer 啟動鐵律與未來版本更新 SOP 請參閱：[docs/BUILD_AND_RELEASE_SOP.md](./docs/BUILD_AND_RELEASE_SOP.md)。
+
+---
+
 ## 📜 開源出處與授權聲明 (GPL-3.0)
 
 本專案之無線投影核心完全採用並感謝以下開源專案（完整聲明請參閱 [NOTICE.md](./NOTICE.md)）：
