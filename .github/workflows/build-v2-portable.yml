@@ -71,7 +71,8 @@ jobs:
 
           # 收集 uxplay.exe 與保留外掛的所有 /ucrt64/bin 相依 DLL（兩輪確保遞迴相依完整）
           for pass in 1 2; do
-            ldd core/bin/*.exe core/bin/*.dll core/lib/gstreamer-1.0/*.dll 2>/dev/null \
+            find core/bin core/lib/gstreamer-1.0 -maxdepth 1 -type f \( -name '*.exe' -o -name '*.dll' \) -print0 \
+              | xargs -0 ldd 2>/dev/null \
               | awk '/=> \/ucrt64\/bin\// {print $3}' \
               | sort -u \
               | xargs -r -I{} cp -u "{}" core/bin/
