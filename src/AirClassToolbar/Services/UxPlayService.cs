@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading;
 
 namespace AirClassToolbar.Services;
 
@@ -18,10 +20,9 @@ public sealed class UxPlayService : IDisposable
 {
     private static readonly Regex PinRegex = new(@"(?:PIN[^0-9]{0,20}|pin\s*code[:\s]*)(\d{4})\b|\b(\d{4})\b[^0-9]{0,15}PIN", RegexOptions.IgnoreCase | RegexOptions.Compiled);
     private Process? _proc;
-    private Process? _mdnsProc;
     private JobObject? _job;
     private StreamWriter? _logWriter;
-    private string _lastLogLine = "";
+    private readonly Queue<string> _recentLines = new();
     private readonly object _sync = new();
 
     public UxPlayState State { get; private set; } = UxPlayState.Stopped;
@@ -85,34 +86,17 @@ public sealed class UxPlayService : IDisposable
             {
                 _job = new JobObject();
 
-                string mdnsExe = Path.Combine(binDir, "mDNSResponder.exe");
-                if (Process.GetProcessesByName("mDNSResponder").Length == 0 && File.Exists(mdnsExe))
-                {
-                    try
-                    {
-                        var mpsi = new ProcessStartInfo
-                        {
-                            FileName = mdnsExe,
-                            WorkingDirectory = binDir,
-                            UseShellExecute = true,
-                            Verb = "runas",
-                            WindowStyle = ProcessWindowStyle.Hidden
-                        };
-                        Process.Start(mpsi);
-                        System.Threading.Thread.Sleep(500);
-                    }
-                    catch { }
-                }
-
                 try
                 {
                     Directory.CreateDirectory(logDir);
-                    _lastLogLine = "";
+                    _recentLines.Clear();
                     _logWriter = new StreamWriter(logPath, append: false, new UTF8Encoding(false)) { AutoFlush = true };
                     _logWriter.WriteLine($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] Start: \"{exePath}\" {args}");
                     _logWriter.WriteLine($"WorkingDirectory: {binDir}");
                 }
                 catch { _logWriter = null; }
+
+                EnsureMdnsResponderReady(binDir);
 
                 var proc = new Process { StartInfo = psi, EnableRaisingEvents = true };
                 proc.OutputDataReceived += (_, e) => HandleOutput("OUT", e.Data);
@@ -121,7 +105,13 @@ public sealed class UxPlayService : IDisposable
                 {
                     if (ReferenceEquals(_proc, proc))
                     {
-                        string detail = string.IsNullOrEmpty(_lastLogLine) ? "uxplay.exe 已結束" : $"uxplay.exe 已結束：{_lastLogLine}";
+                        string detail;
+                        lock (_sync)
+                        {
+                            detail = _recentLines.Count == 0
+                                ? "uxplay.exe 已結束"
+                                : $"uxplay.exe 已結束：{string.Join(" | ", _recentLines)}";
+                        }
                         SetState(UxPlayState.Error, detail);
                     }
                 };
@@ -151,7 +141,11 @@ public sealed class UxPlayService : IDisposable
 
         lock (_sync)
         {
-            _lastLogLine = line.Trim();
+            _recentLines.Enqueue(line.Trim());
+            while (_recentLines.Count > 4)
+            {
+                _recentLines.Dequeue();
+            }
             try
             {
                 _logWriter?.WriteLine($"[{DateTime.Now:HH:mm:ss}][{stream}] {line}");
@@ -186,6 +180,154 @@ public sealed class UxPlayService : IDisposable
         }
     }
 
+    private void EnsureMdnsResponderReady(string binDir)
+    {
+        if (IsMdnsRunning())
+        {
+            WriteLog("Bonjour / mDNSResponder 已在背景執行，沿用現有服務（不重複啟動）。");
+            return;
+        }
+
+        string mdnsExe = Path.Combine(binDir, "mDNSResponder.exe");
+        string serviceState = QueryBonjourServiceState();
+        WriteLog($"目前 mDNSResponder 未執行，Bonjour Service 狀態：{serviceState}");
+
+        // 1. 若系統已註冊 Bonjour Service（例如已執行過環境設定或安裝過 iTunes），嘗試直接啟動服務
+        if (serviceState != "NOT_FOUND")
+        {
+            try
+            {
+                var scStart = Process.Start(new ProcessStartInfo
+                {
+                    FileName = "sc.exe",
+                    Arguments = "start \"Bonjour Service\"",
+                    UseShellExecute = false,
+                    CreateNoWindow = true
+                });
+                scStart?.WaitForExit(3000);
+            }
+            catch { }
+
+            if (WaitForMdnsReady(2000))
+            {
+                WriteLog("已透過 sc start 啟動 Bonjour Service 並確認就緒。");
+                Thread.Sleep(500);
+                return;
+            }
+
+            // 可能需要管理員權限才能啟動服務
+            try
+            {
+                var scAdmin = Process.Start(new ProcessStartInfo
+                {
+                    FileName = "sc.exe",
+                    Arguments = "start \"Bonjour Service\"",
+                    UseShellExecute = true,
+                    Verb = "runas",
+                    WindowStyle = ProcessWindowStyle.Hidden
+                });
+                scAdmin?.WaitForExit(5000);
+            }
+            catch (Exception ex)
+            {
+                WriteLog($"以系統管理員啟動 Bonjour Service 失敗：{ex.Message}");
+            }
+
+            if (WaitForMdnsReady(2000))
+            {
+                WriteLog("已以管理員權限啟動 Bonjour Service 並確認就緒。");
+                Thread.Sleep(500);
+                return;
+            }
+        }
+
+        // 2. 若 Bonjour Service 不存在或指向失效路徑，使用 core\bin\mDNSResponder.exe -install 註冊並啟動
+        if (File.Exists(mdnsExe))
+        {
+            try
+            {
+                WriteLog($"嘗試執行 \"{mdnsExe}\" -install ...");
+                var mpsi = new ProcessStartInfo
+                {
+                    FileName = mdnsExe,
+                    Arguments = "-install",
+                    WorkingDirectory = binDir,
+                    UseShellExecute = true,
+                    Verb = "runas",
+                    WindowStyle = ProcessWindowStyle.Hidden
+                };
+                using var installProc = Process.Start(mpsi);
+                installProc?.WaitForExit(8000);
+            }
+            catch (Exception ex)
+            {
+                WriteLog($"mDNSResponder.exe -install 失敗：{ex.Message}");
+            }
+
+            if (WaitForMdnsReady(2500))
+            {
+                WriteLog("mDNSResponder.exe -install 成功，等待 500ms 讓 IPC 就緒。");
+                Thread.Sleep(500);
+                return;
+            }
+        }
+
+        WriteLog("警告：mDNSResponder 仍未就緒，uxplay.exe 可能會回報 -65563 (ServiceNotRunning)。請以系統管理員執行 01_第一次使用請先執行_環境設定.bat。");
+    }
+
+    private static bool IsMdnsRunning()
+    {
+        return Process.GetProcessesByName("mDNSResponder").Length > 0;
+    }
+
+    private static bool WaitForMdnsReady(int timeoutMs)
+    {
+        int waited = 0;
+        while (waited < timeoutMs)
+        {
+            if (IsMdnsRunning()) return true;
+            Thread.Sleep(250);
+            waited += 250;
+        }
+        return IsMdnsRunning();
+    }
+
+    private static string QueryBonjourServiceState()
+    {
+        try
+        {
+            using var p = Process.Start(new ProcessStartInfo
+            {
+                FileName = "sc.exe",
+                Arguments = "query \"Bonjour Service\"",
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true
+            });
+            if (p == null) return "UNKNOWN";
+            string output = p.StandardOutput.ReadToEnd();
+            p.WaitForExit(2000);
+            if (p.ExitCode != 0) return "NOT_FOUND";
+            if (output.Contains("RUNNING", StringComparison.OrdinalIgnoreCase)) return "RUNNING";
+            if (output.Contains("STOPPED", StringComparison.OrdinalIgnoreCase)) return "STOPPED";
+            return "OTHER";
+        }
+        catch
+        {
+            return "UNKNOWN";
+        }
+    }
+
+    private void WriteLog(string message)
+    {
+        try
+        {
+            _logWriter?.WriteLine($"[{DateTime.Now:HH:mm:ss}][SYS] {message}");
+        }
+        catch { }
+    }
+
     private void SetState(UxPlayState state, string msg)
     {
         State = state;
@@ -206,16 +348,6 @@ public sealed class UxPlayService : IDisposable
                 catch { }
                 try { _proc.Dispose(); } catch { }
                 _proc = null;
-            }
-            if (_mdnsProc != null)
-            {
-                try
-                {
-                    if (!_mdnsProc.HasExited) _mdnsProc.Kill(entireProcessTree: true);
-                }
-                catch { }
-                try { _mdnsProc.Dispose(); } catch { }
-                _mdnsProc = null;
             }
             if (_job != null)
             {
