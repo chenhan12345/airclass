@@ -71,8 +71,8 @@ jobs:
             cp "uxplay-win-helper/Bonjour SDK/Bin/x64/mDNSResponder.exe" core/bin/
           fi
 
-          # 複製 GStreamer 外掛並排除 AirPlay/HLS 用不到的肥大外掛
-          EXCLUDE_REGEX="opencv|vulkan|gtk|qt|qml|webrtc|srt|zbar|chromaprint|ladspa|lv2|mpeg2enc|x265|svtav1|aom|vpx|assrender|resindvd|dvd|openexr|spandsp|wildmidi|flite|gme|modplug|openmpt|fluidsynth|teletext|soup|curl"
+          # 複製 GStreamer 外掛並排除 AirPlay/HLS 用不到的肥大外掛與已知缺相依模組
+          EXCLUDE_REGEX="codec2json|opencv|vulkan|gtk|qt|qml|webrtc|srt|zbar|chromaprint|ladspa|lv2|mpeg2enc|x265|svtav1|aom|vpx|assrender|resindvd|dvd|openexr|spandsp|wildmidi|flite|gme|modplug|openmpt|fluidsynth|teletext|soup|curl"
           for dll in /ucrt64/lib/gstreamer-1.0/*.dll; do
             base=$(basename "$dll")
             if echo "$base" | grep -qiE "$EXCLUDE_REGEX"; then
