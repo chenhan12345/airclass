@@ -21,6 +21,15 @@ public partial class MainWindow : Window
     [DllImport("user32.dll")]
     private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
 
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
+
+    private static readonly IntPtr HWND_TOPMOST = new(-1);
+    private const uint SWP_NOMOVE = 0x0002;
+    private const uint SWP_NOSIZE = 0x0001;
+    private const uint SWP_NOACTIVATE = 0x0010;
+
     private readonly PinWindow _pinWin = new();
     private readonly SettingsWindow _settingsWin = new();
     private readonly TimerWindow _timerWin = new();
@@ -242,6 +251,19 @@ public partial class MainWindow : Window
         Activate();
     }
 
+    private void BringToolbarAboveWithoutFocus()
+    {
+        try
+        {
+            var hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+            if (hwnd != IntPtr.Zero)
+            {
+                SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+            }
+        }
+        catch { }
+    }
+
     private void OnSpotlightClick(object sender, RoutedEventArgs e)
     {
         try
@@ -253,9 +275,7 @@ public partial class MainWindow : Window
             }
             if (_shadeWin.IsVisible) _shadeWin.HideShade();
             _spotlightWin.ShowOnTargetScreen(this);
-            Topmost = false;
-            Topmost = true;
-            Activate();
+            BringToolbarAboveWithoutFocus();
         }
         catch (Exception ex)
         {
@@ -275,8 +295,9 @@ public partial class MainWindow : Window
     {
         try
         {
-            var (ok, msg) = App.SmartCrop.ToggleOrApply();
-            if (!ok)
+            var (ok, msg) = App.SmartCrop.ToggleOrApply(this);
+            if (ok && App.SmartCrop.IsActive) BringToolbarAboveWithoutFocus();
+            else if (!ok)
             {
                 System.Windows.MessageBox.Show(msg, "AirClass 智慧去黑邊", MessageBoxButton.OK, MessageBoxImage.Information);
             }
@@ -293,8 +314,9 @@ public partial class MainWindow : Window
         {
             MenuCropAuto.Header = "✓ 模式 A：智慧偵測黑邊（預設）";
             MenuCropBrowser.Header = "模式 B：iPad 瀏覽器去頂欄 (10%)";
-            var (ok, msg) = App.SmartCrop.ToggleOrApply(SmartCropMode.AutoBlackBars);
-            if (!ok)
+            var (ok, msg) = App.SmartCrop.ToggleOrApply(this, SmartCropMode.AutoBlackBars);
+            if (ok && App.SmartCrop.IsActive) BringToolbarAboveWithoutFocus();
+            else if (!ok)
             {
                 System.Windows.MessageBox.Show(msg, "AirClass 智慧去黑邊", MessageBoxButton.OK, MessageBoxImage.Information);
             }
@@ -311,8 +333,9 @@ public partial class MainWindow : Window
         {
             MenuCropAuto.Header = "模式 A：智慧偵測黑邊（預設）";
             MenuCropBrowser.Header = "✓ 模式 B：iPad 瀏覽器去頂欄 (10%)";
-            var (ok, msg) = App.SmartCrop.ToggleOrApply(SmartCropMode.IPadBrowserTopBar);
-            if (!ok)
+            var (ok, msg) = App.SmartCrop.ToggleOrApply(this, SmartCropMode.IPadBrowserTopBar);
+            if (ok && App.SmartCrop.IsActive) BringToolbarAboveWithoutFocus();
+            else if (!ok)
             {
                 System.Windows.MessageBox.Show(msg, "AirClass 智慧去黑邊", MessageBoxButton.OK, MessageBoxImage.Information);
             }
