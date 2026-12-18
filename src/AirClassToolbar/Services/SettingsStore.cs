@@ -1,8 +1,15 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
 
 namespace AirClassToolbar.Services;
+
+public sealed class QuickLinkItem
+{
+    public string Name { get; set; } = "";
+    public string Url { get; set; } = "";
+}
 
 public sealed class AppSettings
 {
@@ -11,6 +18,18 @@ public sealed class AppSettings
     public bool EnableHls { get; set; } = false;
     public bool UseHlsPlaybin2 { get; set; } = false;
     public bool AutoFullscreen { get; set; } = false;
+    public string ShadeImagePath { get; set; } = "";
+    public bool ShadeHideText { get; set; } = false;
+    public List<QuickLinkItem> QuickLinks { get; set; } = CreateDefaultLinks();
+
+    public static List<QuickLinkItem> CreateDefaultLinks() => new()
+    {
+        new QuickLinkItem { Name = "大墩數位站", Url = "https://chenhan12345.github.io/" },
+        new QuickLinkItem { Name = "Google", Url = "https://www.google.com/" },
+        new QuickLinkItem { Name = "YouTube", Url = "https://www.youtube.com/" },
+        new QuickLinkItem { Name = "", Url = "" },
+        new QuickLinkItem { Name = "", Url = "" }
+    };
 }
 
 public static class SettingsStore
@@ -30,6 +49,9 @@ public static class SettingsStore
                 {
                     if (string.IsNullOrWhiteSpace(s.DeviceName))
                         s.DeviceName = $"AirClass-{Environment.MachineName}";
+                    s.QuickLinks ??= AppSettings.CreateDefaultLinks();
+                    while (s.QuickLinks.Count < 5)
+                        s.QuickLinks.Add(new QuickLinkItem());
                     return s;
                 }
             }
