@@ -117,7 +117,7 @@ public sealed class SmartCropService : IDisposable
         catch (Exception ex)
         {
             Restore(silent: true);
-            return (false, `去黑邊處理異常：${ex.Message}`);
+            return (false, $"去黑邊處理異常：{ex.Message}");
         }
     }
 
