@@ -1,0 +1,31 @@
+<Window x:Class="AirClassToolbar.Windows.SpotlightWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="課堂聚光燈"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ResizeMode="NoResize"
+        Cursor="Hand"
+        MouseMove="OnOverlayMouseMove"
+        MouseLeftButtonDown="OnOverlayLeftClick"
+        MouseWheel="OnOverlayMouseWheel"
+        KeyDown="OnOverlayKeyDown">
+  <Grid x:Name="RootGrid" Background="Transparent">
+    <Path x:Name="OverlayPath" Fill="#B8000000"/>
+    <Grid.ContextMenu>
+      <ContextMenu>
+        <MenuItem x:Name="MenuCircle" Header="● 圓形聚光燈" IsCheckable="True" IsChecked="True" Click="OnCircleClick"/>
+        <MenuItem x:Name="MenuRect" Header="■ 矩形聚光燈" IsCheckable="True" IsChecked="False" Click="OnRectClick"/>
+        <Separator/>
+        <MenuItem x:Name="MenuDim50" Header="黑幕深度：50%（淺）" IsCheckable="True" IsChecked="False" Click="OnDim50Click"/>
+        <MenuItem x:Name="MenuDim72" Header="黑幕深度：72%（預設）" IsCheckable="True" IsChecked="True" Click="OnDim72Click"/>
+        <MenuItem x:Name="MenuDim88" Header="黑幕深度：88%（深）" IsCheckable="True" IsChecked="False" Click="OnDim88Click"/>
+        <Separator/>
+        <MenuItem Header="✕ 關閉聚光燈 (Esc)" Click="OnCloseMenuClick"/>
+      </ContextMenu>
+    </Grid.ContextMenu>
+  </Grid>
+</Window>
