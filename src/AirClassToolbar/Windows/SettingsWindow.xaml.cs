@@ -19,7 +19,14 @@ public partial class SettingsWindow : Window
         DeviceNameBox.Text = settings.DeviceName;
         PinCheck.IsChecked = settings.EnablePin;
         HlsCheck.IsChecked = settings.EnableHls;
+        HlsV2Check.IsChecked = settings.UseHlsPlaybin2;
+        HlsV2Check.IsEnabled = settings.EnableHls;
         FsCheck.IsChecked = settings.AutoFullscreen;
+    }
+
+    private void OnHlsCheckedChanged(object sender, RoutedEventArgs e)
+    {
+        HlsV2Check.IsEnabled = HlsCheck.IsChecked == true;
     }
 
     private void OnDrag(object sender, MouseButtonEventArgs e)
@@ -39,6 +46,7 @@ public partial class SettingsWindow : Window
             DeviceName = string.IsNullOrWhiteSpace(DeviceNameBox.Text) ? $"AirClass-{Environment.MachineName}" : DeviceNameBox.Text.Trim(),
             EnablePin = PinCheck.IsChecked == true,
             EnableHls = HlsCheck.IsChecked == true,
+            UseHlsPlaybin2 = HlsV2Check.IsChecked == true,
             AutoFullscreen = FsCheck.IsChecked == true
         };
         SettingsStore.Save(updated);
