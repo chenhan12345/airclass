@@ -18,6 +18,7 @@ public sealed class UxPlayService : IDisposable
 {
     private static readonly Regex PinRegex = new(@"(?:PIN[^0-9]{0,20}|pin\s*code[:\s]*)(\d{4})\b|\b(\d{4})\b[^0-9]{0,15}PIN", RegexOptions.IgnoreCase | RegexOptions.Compiled);
     private Process? _proc;
+    private Process? _mdnsProc;
     private JobObject? _job;
     private readonly object _sync = new();
 
@@ -79,6 +80,26 @@ public sealed class UxPlayService : IDisposable
             try
             {
                 _job = new JobObject();
+
+                string mdnsExe = Path.Combine(binDir, "mDNSResponder.exe");
+                if (Process.GetProcessesByName("mDNSResponder").Length == 0 && File.Exists(mdnsExe))
+                {
+                    var mpsi = new ProcessStartInfo
+                    {
+                        FileName = mdnsExe,
+                        WorkingDirectory = binDir,
+                        UseShellExecute = false,
+                        CreateNoWindow = true
+                    };
+                    var mp = new Process { StartInfo = mpsi };
+                    if (mp.Start())
+                    {
+                        _job.AddProcess(mp);
+                        _mdnsProc = mp;
+                        System.Threading.Thread.Sleep(300);
+                    }
+                }
+
                 var proc = new Process { StartInfo = psi, EnableRaisingEvents = true };
                 proc.OutputDataReceived += (_, e) => HandleOutput(e.Data);
                 proc.ErrorDataReceived += (_, e) => HandleOutput(e.Data);
@@ -160,6 +181,16 @@ public sealed class UxPlayService : IDisposable
                 catch { }
                 try { _proc.Dispose(); } catch { }
                 _proc = null;
+            }
+            if (_mdnsProc != null)
+            {
+                try
+                {
+                    if (!_mdnsProc.HasExited) _mdnsProc.Kill(entireProcessTree: true);
+                }
+                catch { }
+                try { _mdnsProc.Dispose(); } catch { }
+                _mdnsProc = null;
             }
             if (_job != null)
             {
