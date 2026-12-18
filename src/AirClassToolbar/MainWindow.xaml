@@ -50,6 +50,7 @@
         <Button x:Name="BtnTimer" Content="倒數" Click="OnTimerClick" Background="#0F766E" Style="{StaticResource PillBtn}" ToolTip="開啟可調時間倒數計時器"/>
         <Button Content="★ 抽籤" Click="OnLotteryClick" Background="#B45309" Style="{StaticResource PillBtn}" ToolTip="課堂隨機抽籤"/>
         <Button Content="遮罩" Click="OnShadeClick" Background="#334155" Style="{StaticResource PillBtn}" ToolTip="開啟質感課堂休息/暫停遮罩"/>
+        <Button x:Name="BtnSpotlight" Content="🔦 聚光燈" Click="OnSpotlightClick" Background="#334155" Style="{StaticResource PillBtn}" ToolTip="開啟聚光燈聚焦模式（左鍵鎖定、滾輪縮放、右鍵選單、Esc 關閉）"/>
       </StackPanel>
       <Button x:Name="BtnMin" Content="—" Click="OnCollapseClick" Background="#1E293B" Width="32" Padding="0" Style="{StaticResource PillBtn}" ToolTip="收合/展開工具列"/>
       <Button Content="✕" Click="OnCloseClick" Background="#7F1D1D" Width="32" Padding="0" Style="{StaticResource PillBtn}" ToolTip="關閉工具列與投影服務"/>
