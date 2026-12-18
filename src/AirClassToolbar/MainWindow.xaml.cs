@@ -27,6 +27,7 @@ public partial class MainWindow : Window
     private readonly LotteryWindow _lotteryWin = new();
     private readonly ShadeWindow _shadeWin = new();
     private readonly QuickLinksWindow _quickLinksWin = new();
+    private readonly SpotlightWindow _spotlightWin = new();
     private readonly DispatcherTimer _topmostGuard = new() { Interval = TimeSpan.FromMilliseconds(900) };
 
     private AppSettings _settings;
@@ -49,6 +50,7 @@ public partial class MainWindow : Window
         _settingsWin.SettingsApplied += OnSettingsApplied;
         _shadeWin.ShadeSettingsSaved += s => _settings = s;
         _quickLinksWin.QuickLinksSaved += s => _settings = s;
+        _spotlightWin.SpotlightStateChanged += OnSpotlightStateChanged;
         _timerWin.TimerTicked += OnTimerTicked;
         _timerWin.AlarmStateChanged += OnTimerAlarmChanged;
 
@@ -231,11 +233,41 @@ public partial class MainWindow : Window
             _shadeWin.HideShade();
             return;
         }
+        if (_spotlightWin.IsVisible) _spotlightWin.HideSpotlight();
         _shadeWin.ShowShade();
         bool showPill = _timerWin.IsRunning || _timerWin.LeftSeconds != _timerWin.TotalSeconds;
         var brush = (System.Windows.Media.Brush)new BrushConverter().ConvertFromString("#38BDF8")!;
         _shadeWin.UpdateCountdown(showPill, $"{_timerWin.LeftSeconds / 60:00}:{_timerWin.LeftSeconds % 60:00}", brush);
         Activate();
+    }
+
+    private void OnSpotlightClick(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (_spotlightWin.IsVisible)
+            {
+                _spotlightWin.HideSpotlight();
+                return;
+            }
+            if (_shadeWin.IsVisible) _shadeWin.HideShade();
+            _spotlightWin.ShowOnTargetScreen(this);
+            Topmost = false;
+            Topmost = true;
+            Activate();
+        }
+        catch (Exception ex)
+        {
+            System.Windows.MessageBox.Show($"聚光燈切換異常：{ex.Message}", "AirClass", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void OnSpotlightStateChanged(bool active)
+    {
+        Dispatcher.BeginInvoke(() =>
+        {
+            BtnSpotlight.Background = (System.Windows.Media.Brush)new BrushConverter().ConvertFromString(active ? "#D97706" : "#334155")!;
+        });
     }
 
     private void OnCollapseClick(object sender, RoutedEventArgs e)
@@ -257,5 +289,6 @@ public partial class MainWindow : Window
         _lotteryWin.Close();
         _shadeWin.Close();
         _quickLinksWin.Close();
+        _spotlightWin.Close();
     }
 }
