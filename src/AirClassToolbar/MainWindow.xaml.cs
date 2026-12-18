@@ -151,7 +151,7 @@ public partial class MainWindow : Window
         {
             ShowWindow(proc.MainWindowHandle, 9);
             SetForegroundWindow(proc.MainWindowHandle);
-            SendKeys.SendWait("{F11}");
+            SendKeys.SendWait("%{ENTER}");
             Topmost = true;
         }
         else
