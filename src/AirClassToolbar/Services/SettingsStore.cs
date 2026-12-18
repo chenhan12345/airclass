@@ -8,7 +8,8 @@ public sealed class AppSettings
 {
     public string DeviceName { get; set; } = $"AirClass-{Environment.MachineName}";
     public bool EnablePin { get; set; } = false;
-    public bool EnableHls { get; set; } = true;
+    public bool EnableHls { get; set; } = false;
+    public bool UseHlsPlaybin2 { get; set; } = false;
     public bool AutoFullscreen { get; set; } = false;
 }
 
