@@ -53,10 +53,26 @@ if (Test-Path $mdnsExe) {
 
     # 安裝並啟動 Bonjour Service（之後免系統管理員即可背景運作）
     $bonjour = Get-Service -Name "Bonjour Service" -ErrorAction SilentlyContinue
+    if ($bonjour) {
+        try { Set-Service -Name "Bonjour Service" -StartupType Automatic -ErrorAction SilentlyContinue } catch {}
+        if ($bonjour.Status -ne "Running") {
+            Start-Service -Name "Bonjour Service" -ErrorAction SilentlyContinue
+            Start-Sleep -Seconds 1
+            $bonjour.Refresh()
+        }
+        # 若既有服務無法啟動（例如舊版資料夾已刪除導致路徑失效），清除後以目前路徑重裝
+        if ($bonjour.Status -ne "Running") {
+            Write-Host "  ! 偵測到既有 Bonjour Service 無法啟動，正在重新註冊為目前路徑..." -ForegroundColor Yellow
+            sc.exe delete "Bonjour Service" | Out-Null
+            Start-Sleep -Seconds 1
+            $bonjour = $null
+        }
+    }
     if (-not $bonjour) {
         try {
             Start-Process -FilePath $mdnsExe -ArgumentList "-install" -Wait -WindowStyle Hidden
         } catch {}
+        Start-Sleep -Seconds 1
         $bonjour = Get-Service -Name "Bonjour Service" -ErrorAction SilentlyContinue
         if (-not $bonjour) {
             New-Service -Name "Bonjour Service" -BinaryPathName "`"$mdnsExe`"" -DisplayName "Bonjour Service" -StartupType Automatic -ErrorAction SilentlyContinue | Out-Null
@@ -66,6 +82,7 @@ if (Test-Path $mdnsExe) {
     if ($bonjour) {
         if ($bonjour.Status -ne "Running") {
             Start-Service -Name "Bonjour Service" -ErrorAction SilentlyContinue
+            Start-Sleep -Seconds 1
         }
         $bonjour.Refresh()
         Write-Host "  ✓ Bonjour Service 狀態: $($bonjour.Status)" -ForegroundColor Green
