@@ -91,3 +91,11 @@ AirClass-Classroom-Pack/
 4. 於 `chenhan12345/airclass` 建立新 Release 與標籤（例如 `v2.0.6`），自動觸發 `Build AirClass v2 Portable (Native UxPlay)` Workflow。
 5. 確認 GitHub Actions 中 `build-uxplay`、`build-wpf`、`assemble` 三項皆為 `completed | success`，且 Release 已附加 `AirClass-Classroom-Pack.zip`。
 6. 下載實測時：解壓至新資料夾 → 先執行一次 `01_第一次使用請先執行_環境設定.bat` → 再執行 `02_啟動投影開始上課.bat` 驗證綠燈待命與 iPad 投影畫面。
+
+---
+
+## 6. 核心凍結與後續改版原則（v2.0.6 起適用）
+
+- **底層投影功能已驗證穩定，後續請勿貿然更動**：`v2.0.6` 之 `uxplay.exe` 編譯參數、`Bonjour Service` 啟動流程、`UxPlayService.cs` 與 `build-v2-portable.yml` 打包結構皆已實測通過，未來改版**不應貿然修改核心投影邏輯**。
+- **未來改版範圍**：僅針對 **WPF 課堂浮動工具列的小功能與教學輔助介面**（如計時器、抽籤、遮罩、捷徑或 UI 細節）進行擴充與調整。
+- **YouTube 播放建議**：實測 `-hls` 直連模式仍可能受 YouTube App 端變動影響，對外說明建議保持預設純螢幕鏡像，並於 iPad 使用 **Safari / Chrome 瀏覽器開啟 YouTube 網頁版**播放。
