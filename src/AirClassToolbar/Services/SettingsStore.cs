@@ -20,6 +20,7 @@ public sealed class AppSettings
     public bool AutoFullscreen { get; set; } = false;
     public string ShadeImagePath { get; set; } = "";
     public bool ShadeHideText { get; set; } = false;
+    public string ShadeTextColor { get; set; } = "#F8FAFC";
     public List<QuickLinkItem> QuickLinks { get; set; } = CreateDefaultLinks();
 
     public static List<QuickLinkItem> CreateDefaultLinks() => new()
