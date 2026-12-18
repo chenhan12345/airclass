@@ -68,6 +68,11 @@ public sealed class UxPlayService : IDisposable
 
         psi.Environment["GST_PLUGIN_PATH"] = gstPluginPath;
         psi.Environment["GST_PLUGIN_SYSTEM_PATH"] = "";
+        psi.Environment["GST_REGISTRY"] = Path.Combine(baseDir, "core", "gst-registry.bin");
+        psi.Environment["LANG"] = "en_US.UTF-8";
+        string binDir = Path.Combine(baseDir, "core", "bin");
+        string curPath = Environment.GetEnvironmentVariable("PATH") ?? "";
+        psi.Environment["PATH"] = $"{binDir};{curPath}";
 
         lock (_sync)
         {
