@@ -27,6 +27,7 @@ public partial class MainWindow : Window
     private readonly LotteryWindow _lotteryWin = new();
     private readonly ShadeWindow _shadeWin = new();
     private readonly QuickLinksWindow _quickLinksWin = new();
+    private readonly SpotlightWindow _spotlightWin = new();
     private readonly DispatcherTimer _topmostGuard = new() { Interval = TimeSpan.FromMilliseconds(900) };
 
     private AppSettings _settings;
@@ -49,6 +50,8 @@ public partial class MainWindow : Window
         _settingsWin.SettingsApplied += OnSettingsApplied;
         _shadeWin.ShadeSettingsSaved += s => _settings = s;
         _quickLinksWin.QuickLinksSaved += s => _settings = s;
+        _spotlightWin.SpotlightStateChanged += OnSpotlightStateChanged;
+        App.SmartCrop.StateChanged += OnSmartCropStateChanged;
         _timerWin.TimerTicked += OnTimerTicked;
         _timerWin.AlarmStateChanged += OnTimerAlarmChanged;
 
@@ -231,11 +234,111 @@ public partial class MainWindow : Window
             _shadeWin.HideShade();
             return;
         }
+        if (_spotlightWin.IsVisible) _spotlightWin.HideSpotlight();
         _shadeWin.ShowShade();
         bool showPill = _timerWin.IsRunning || _timerWin.LeftSeconds != _timerWin.TotalSeconds;
         var brush = (System.Windows.Media.Brush)new BrushConverter().ConvertFromString("#38BDF8")!;
         _shadeWin.UpdateCountdown(showPill, $"{_timerWin.LeftSeconds / 60:00}:{_timerWin.LeftSeconds % 60:00}", brush);
         Activate();
+    }
+
+    private void OnSpotlightClick(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (_spotlightWin.IsVisible)
+            {
+                _spotlightWin.HideSpotlight();
+                return;
+            }
+            if (_shadeWin.IsVisible) _shadeWin.HideShade();
+            _spotlightWin.ShowOnTargetScreen(this);
+            Topmost = false;
+            Topmost = true;
+            Activate();
+        }
+        catch (Exception ex)
+        {
+            System.Windows.MessageBox.Show($"聚光燈切換異常：{ex.Message}", "AirClass", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void OnSpotlightStateChanged(bool active)
+    {
+        Dispatcher.BeginInvoke(() =>
+        {
+            BtnSpotlight.Background = (System.Windows.Media.Brush)new BrushConverter().ConvertFromString(active ? "#D97706" : "#334155")!;
+        });
+    }
+
+    private void OnSmartCropClick(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var (ok, msg) = App.SmartCrop.ToggleOrApply();
+            if (!ok)
+            {
+                System.Windows.MessageBox.Show(msg, "AirClass 智慧去黑邊", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Windows.MessageBox.Show($"去黑邊操作異常：{ex.Message}", "AirClass", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void OnSmartCropModeAClick(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            MenuCropAuto.Header = "✓ 模式 A：智慧偵測黑邊（預設）";
+            MenuCropBrowser.Header = "模式 B：iPad 瀏覽器去頂欄 (10%)";
+            var (ok, msg) = App.SmartCrop.ToggleOrApply(SmartCropMode.AutoBlackBars);
+            if (!ok)
+            {
+                System.Windows.MessageBox.Show(msg, "AirClass 智慧去黑邊", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Windows.MessageBox.Show($"去黑邊模式切換異常：{ex.Message}", "AirClass", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void OnSmartCropModeBClick(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            MenuCropAuto.Header = "模式 A：智慧偵測黑邊（預設）";
+            MenuCropBrowser.Header = "✓ 模式 B：iPad 瀏覽器去頂欄 (10%)";
+            var (ok, msg) = App.SmartCrop.ToggleOrApply(SmartCropMode.IPadBrowserTopBar);
+            if (!ok)
+            {
+                System.Windows.MessageBox.Show(msg, "AirClass 智慧去黑邊", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Windows.MessageBox.Show($"去黑邊模式切換異常：{ex.Message}", "AirClass", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void OnSmartCropRestoreClick(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            App.SmartCrop.Restore(silent: false);
+        }
+        catch { }
+    }
+
+    private void OnSmartCropStateChanged(bool active, string msg)
+    {
+        Dispatcher.BeginInvoke(() =>
+        {
+            BtnSmartCrop.Background = (System.Windows.Media.Brush)new BrushConverter().ConvertFromString(active ? "#0D9488" : "#334155")!;
+            BtnSmartCrop.Content = active ? "✂️ 還原" : "✂️ 去黑邊";
+        });
     }
 
     private void OnCollapseClick(object sender, RoutedEventArgs e)
@@ -250,6 +353,7 @@ public partial class MainWindow : Window
     private void OnWindowClosing(object? sender, CancelEventArgs e)
     {
         _topmostGuard.Stop();
+        try { App.SmartCrop.Restore(silent: true); } catch { }
         App.UxPlay.Dispose();
         _pinWin.Close();
         _settingsWin.Close();
@@ -257,5 +361,6 @@ public partial class MainWindow : Window
         _lotteryWin.Close();
         _shadeWin.Close();
         _quickLinksWin.Close();
+        _spotlightWin.Close();
     }
 }
