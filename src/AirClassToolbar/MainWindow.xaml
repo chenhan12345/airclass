@@ -46,11 +46,11 @@
         <Button Content="↻ 重啟" Click="OnRestartClick" Background="#334155" Style="{StaticResource PillBtn}" ToolTip="重新啟動背景 UxPlay 投影服務"/>
         <Button Content="⛶ 全螢幕" Click="OnFullscreenClick" Background="#0284C7" Style="{StaticResource PillBtn}" ToolTip="切換投影畫面全螢幕 (F11)"/>
         <Button x:Name="BtnSmartCrop" Content="✂️ 去黑邊" Click="OnSmartCropClick" Background="#334155" Style="{StaticResource PillBtn}"
-                ToolTip="智慧去黑邊（左鍵：模式 A 自動偵測黑邊；右鍵切換模式 B：iPad 瀏覽器去頂欄）">
+                ToolTip="智慧去黑邊（左鍵：模式 A 等比例滿版只切上下；右鍵切換模式 B：強制拉滿 16:9 不裁切）">
           <Button.ContextMenu>
             <ContextMenu>
-              <MenuItem x:Name="MenuCropAuto" Header="✓ 模式 A：智慧偵測黑邊（預設）" Click="OnSmartCropModeAClick"/>
-              <MenuItem x:Name="MenuCropBrowser" Header="模式 B：iPad 瀏覽器去頂欄 (10%)" Click="OnSmartCropModeBClick"/>
+              <MenuItem x:Name="MenuCropAuto" Header="✓ 模式 A：等比例滿版（只切上下 20%/80%）" Click="OnSmartCropModeAClick"/>
+              <MenuItem x:Name="MenuCropBrowser" Header="模式 B：強制拉滿 16:9（不裁切）" Click="OnSmartCropModeBClick"/>
               <Separator/>
               <MenuItem Header="還原原始投影畫面" Click="OnSmartCropRestoreClick"/>
             </ContextMenu>
