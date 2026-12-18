@@ -8,17 +8,24 @@
         Topmost="True"
         ShowInTaskbar="False"
         ResizeMode="NoResize"
+        Focusable="True"
         Cursor="Hand"
         MouseMove="OnOverlayMouseMove"
         MouseLeftButtonDown="OnOverlayLeftClick"
-        MouseWheel="OnOverlayMouseWheel"
-        KeyDown="OnOverlayKeyDown">
-  <Grid x:Name="RootGrid" Background="Transparent">
+        PreviewMouseWheel="OnOverlayMouseWheel"
+        PreviewKeyDown="OnOverlayKeyDown">
+  <Grid x:Name="RootGrid" Background="#01000000">
     <Path x:Name="OverlayPath" Fill="#B8000000"/>
     <Grid.ContextMenu>
       <ContextMenu>
         <MenuItem x:Name="MenuCircle" Header="● 圓形聚光燈" IsCheckable="True" IsChecked="True" Click="OnCircleClick"/>
         <MenuItem x:Name="MenuRect" Header="■ 矩形聚光燈" IsCheckable="True" IsChecked="False" Click="OnRectClick"/>
+        <Separator/>
+        <MenuItem x:Name="MenuSize90" Header="尺寸：特小 (90px)" Tag="90" IsCheckable="True" IsChecked="False" Click="OnSizePresetClick"/>
+        <MenuItem x:Name="MenuSize130" Header="尺寸：小 (130px)" Tag="130" IsCheckable="True" IsChecked="False" Click="OnSizePresetClick"/>
+        <MenuItem x:Name="MenuSize180" Header="尺寸：中・預設 (180px)" Tag="180" IsCheckable="True" IsChecked="True" Click="OnSizePresetClick"/>
+        <MenuItem x:Name="MenuSize280" Header="尺寸：大 (280px)" Tag="280" IsCheckable="True" IsChecked="False" Click="OnSizePresetClick"/>
+        <MenuItem x:Name="MenuSize400" Header="尺寸：特大 (400px)" Tag="400" IsCheckable="True" IsChecked="False" Click="OnSizePresetClick"/>
         <Separator/>
         <MenuItem x:Name="MenuDim50" Header="黑幕深度：50%（淺）" IsCheckable="True" IsChecked="False" Click="OnDim50Click"/>
         <MenuItem x:Name="MenuDim72" Header="黑幕深度：72%（預設）" IsCheckable="True" IsChecked="True" Click="OnDim72Click"/>
