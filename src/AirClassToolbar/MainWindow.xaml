@@ -45,17 +45,8 @@
         <Button Content="⚙ 設定" Click="OnSettingsClick" Background="#475569" Style="{StaticResource PillBtn}" ToolTip="修改投影裝置名稱、PIN 碼與串流設定"/>
         <Button Content="↻ 重啟" Click="OnRestartClick" Background="#334155" Style="{StaticResource PillBtn}" ToolTip="重新啟動背景 UxPlay 投影服務"/>
         <Button Content="⛶ 全螢幕" Click="OnFullscreenClick" Background="#0284C7" Style="{StaticResource PillBtn}" ToolTip="切換投影畫面全螢幕 (F11)"/>
-        <Button x:Name="BtnSmartCrop" Content="✂️ 去黑邊" Click="OnSmartCropClick" Background="#334155" Style="{StaticResource PillBtn}"
-                ToolTip="智慧去黑邊（左鍵：模式 A 等比例滿版只切上下；右鍵切換模式 B：強制拉滿 16:9 不裁切）">
-          <Button.ContextMenu>
-            <ContextMenu>
-              <MenuItem x:Name="MenuCropAuto" Header="✓ 模式 A：等比例滿版（只切上下 20%/80%）" Click="OnSmartCropModeAClick"/>
-              <MenuItem x:Name="MenuCropBrowser" Header="模式 B：強制拉滿 16:9（不裁切）" Click="OnSmartCropModeBClick"/>
-              <Separator/>
-              <MenuItem Header="還原原始投影畫面" Click="OnSmartCropRestoreClick"/>
-            </ContextMenu>
-          </Button.ContextMenu>
-        </Button>
+        <Button x:Name="BtnMagnifier" Content="🔍 放大鏡" Click="OnMagnifierClick" Background="#334155" Style="{StaticResource PillBtn}"
+                ToolTip="框選即時放大（拖曳框選題目即時同步放大，再按或 Esc 關閉）"/>
         <Button Content="白板" Click="OnBoardClick" Background="#2563EB" Style="{StaticResource PillBtn}" ToolTip="開啟線上課堂白板"/>
         <Button Content="🔗 網站" Click="OnQuickLinksClick" Background="#4F46E5" Style="{StaticResource PillBtn}" ToolTip="開啟自定義常用教學網站（最多 5 個）"/>
         <Button x:Name="BtnTimer" Content="倒數" Click="OnTimerClick" Background="#0F766E" Style="{StaticResource PillBtn}" ToolTip="開啟可調時間倒數計時器"/>

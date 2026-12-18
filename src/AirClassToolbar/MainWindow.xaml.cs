@@ -37,6 +37,8 @@ public partial class MainWindow : Window
     private readonly ShadeWindow _shadeWin = new();
     private readonly QuickLinksWindow _quickLinksWin = new();
     private readonly SpotlightWindow _spotlightWin = new();
+    private readonly RegionSelectOverlayWindow _regionSelectWin = new();
+    private readonly LiveZoomWindow _liveZoomWin = new();
     private readonly DispatcherTimer _topmostGuard = new() { Interval = TimeSpan.FromMilliseconds(900) };
 
     private AppSettings _settings;
@@ -60,7 +62,14 @@ public partial class MainWindow : Window
         _shadeWin.ShadeSettingsSaved += s => _settings = s;
         _quickLinksWin.QuickLinksSaved += s => _settings = s;
         _spotlightWin.SpotlightStateChanged += OnSpotlightStateChanged;
-        App.SmartCrop.StateChanged += OnSmartCropStateChanged;
+        _regionSelectWin.RegionSelected += rect =>
+        {
+            _liveZoomWin.StartZoom(rect, this);
+            BringToolbarAboveWithoutFocus();
+        };
+        _regionSelectWin.SelectionCancelled += () => UpdateMagnifierButton(false);
+        _liveZoomWin.ZoomStateChanged += active => UpdateMagnifierButton(active);
+        _liveZoomWin.ReselectRequested += StartMagnifierSelection;
         _timerWin.TimerTicked += OnTimerTicked;
         _timerWin.AlarmStateChanged += OnTimerAlarmChanged;
 
@@ -291,76 +300,50 @@ public partial class MainWindow : Window
         });
     }
 
-    private void OnSmartCropClick(object sender, RoutedEventArgs e)
+    private void OnMagnifierClick(object sender, RoutedEventArgs e)
     {
         try
         {
-            var (ok, msg) = App.SmartCrop.ToggleOrApply(this);
-            if (ok && App.SmartCrop.IsActive) BringToolbarAboveWithoutFocus();
-            else if (!ok)
+            if (_regionSelectWin.IsVisible)
             {
-                System.Windows.MessageBox.Show(msg, "AirClass 智慧去黑邊", MessageBoxButton.OK, MessageBoxImage.Information);
+                _regionSelectWin.CancelSelection();
+                return;
             }
+            if (_liveZoomWin.IsVisible)
+            {
+                _liveZoomWin.StopZoom();
+                return;
+            }
+            StartMagnifierSelection();
         }
         catch (Exception ex)
         {
-            System.Windows.MessageBox.Show($"去黑邊操作異常：{ex.Message}", "AirClass", MessageBoxButton.OK, MessageBoxImage.Warning);
+            System.Windows.MessageBox.Show($"放大鏡切換異常：{ex.Message}", "AirClass", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
-    private void OnSmartCropModeAClick(object sender, RoutedEventArgs e)
+    private void StartMagnifierSelection()
     {
         try
         {
-            MenuCropAuto.Header = "✓ 模式 A：等比例滿版（只切上下 20%/80%）";
-            MenuCropBrowser.Header = "模式 B：強制拉滿 16:9（不裁切）";
-            var (ok, msg) = App.SmartCrop.ToggleOrApply(this, SmartCropMode.AutoBlackBars);
-            if (ok && App.SmartCrop.IsActive) BringToolbarAboveWithoutFocus();
-            else if (!ok)
-            {
-                System.Windows.MessageBox.Show(msg, "AirClass 智慧去黑邊", MessageBoxButton.OK, MessageBoxImage.Information);
-            }
+            if (_shadeWin.IsVisible) _shadeWin.HideShade();
+            if (_spotlightWin.IsVisible) _spotlightWin.HideSpotlight();
+            UpdateMagnifierButton(true);
+            _regionSelectWin.ShowOnScreen(this);
+            BringToolbarAboveWithoutFocus();
         }
         catch (Exception ex)
         {
-            System.Windows.MessageBox.Show($"去黑邊模式切換異常：{ex.Message}", "AirClass", MessageBoxButton.OK, MessageBoxImage.Warning);
+            UpdateMagnifierButton(false);
+            System.Windows.MessageBox.Show($"框選模式啟動異常：{ex.Message}", "AirClass", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
-    private void OnSmartCropModeBClick(object sender, RoutedEventArgs e)
-    {
-        try
-        {
-            MenuCropAuto.Header = "模式 A：等比例滿版（只切上下 20%/80%）";
-            MenuCropBrowser.Header = "✓ 模式 B：強制拉滿 16:9（不裁切）";
-            var (ok, msg) = App.SmartCrop.ToggleOrApply(this, SmartCropMode.StretchFull16By9);
-            if (ok && App.SmartCrop.IsActive) BringToolbarAboveWithoutFocus();
-            else if (!ok)
-            {
-                System.Windows.MessageBox.Show(msg, "AirClass 智慧去黑邊", MessageBoxButton.OK, MessageBoxImage.Information);
-            }
-        }
-        catch (Exception ex)
-        {
-            System.Windows.MessageBox.Show($"去黑邊模式切換異常：{ex.Message}", "AirClass", MessageBoxButton.OK, MessageBoxImage.Warning);
-        }
-    }
-
-    private void OnSmartCropRestoreClick(object sender, RoutedEventArgs e)
-    {
-        try
-        {
-            App.SmartCrop.Restore(silent: false);
-        }
-        catch { }
-    }
-
-    private void OnSmartCropStateChanged(bool active, string msg)
+    private void UpdateMagnifierButton(bool active)
     {
         Dispatcher.BeginInvoke(() =>
         {
-            BtnSmartCrop.Background = (System.Windows.Media.Brush)new BrushConverter().ConvertFromString(active ? "#0D9488" : "#334155")!;
-            BtnSmartCrop.Content = active ? "✂️ 還原" : "✂️ 去黑邊";
+            BtnMagnifier.Background = (System.Windows.Media.Brush)new BrushConverter().ConvertFromString(active ? "#0D9488" : "#334155")!;
         });
     }
 
@@ -376,7 +359,8 @@ public partial class MainWindow : Window
     private void OnWindowClosing(object? sender, CancelEventArgs e)
     {
         _topmostGuard.Stop();
-        try { App.SmartCrop.Restore(silent: true); } catch { }
+        _regionSelectWin.Close();
+        _liveZoomWin.ShutdownAll();
         App.UxPlay.Dispose();
         _pinWin.Close();
         _settingsWin.Close();
