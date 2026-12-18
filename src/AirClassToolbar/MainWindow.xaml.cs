@@ -26,6 +26,7 @@ public partial class MainWindow : Window
     private readonly TimerWindow _timerWin = new();
     private readonly LotteryWindow _lotteryWin = new();
     private readonly ShadeWindow _shadeWin = new();
+    private readonly QuickLinksWindow _quickLinksWin = new();
     private readonly DispatcherTimer _topmostGuard = new() { Interval = TimeSpan.FromMilliseconds(900) };
 
     private AppSettings _settings;
@@ -36,16 +37,20 @@ public partial class MainWindow : Window
         InitializeComponent();
 
         var wa = SystemParameters.WorkArea;
-        Left = Math.Max(10, (wa.Width - 650) / 2);
+        Left = Math.Max(10, (wa.Width - 720) / 2);
         Top = 10;
 
         _settings = SettingsStore.Load();
+        _shadeWin.LoadSettings(_settings);
 
         App.UxPlay.StateChanged += OnUxPlayStateChanged;
         App.UxPlay.PinDetected += OnPinDetected;
         App.UxPlay.Connected += OnUxPlayConnected;
         _settingsWin.SettingsApplied += OnSettingsApplied;
+        _shadeWin.ShadeSettingsSaved += s => _settings = s;
+        _quickLinksWin.QuickLinksSaved += s => _settings = s;
         _timerWin.TimerTicked += OnTimerTicked;
+        _timerWin.AlarmStateChanged += OnTimerAlarmChanged;
 
         _topmostGuard.Tick += (_, _) =>
         {
@@ -101,7 +106,12 @@ public partial class MainWindow : Window
 
     private void OnTimerTicked(string txt, bool running, bool urgent, System.Windows.Media.Brush brush)
     {
-        if (running)
+        if (_timerWin.IsAlarming)
+        {
+            BtnTimer.Content = "🔕 停鈴";
+            BtnTimer.Background = (System.Windows.Media.Brush)new BrushConverter().ConvertFromString("#DC2626")!;
+        }
+        else if (running)
         {
             BtnTimer.Content = txt;
             BtnTimer.Background = (System.Windows.Media.Brush)new BrushConverter().ConvertFromString(urgent ? "#B91C1C" : "#0F766E")!;
@@ -117,6 +127,23 @@ public partial class MainWindow : Window
             bool showPill = running || _timerWin.LeftSeconds != _timerWin.TotalSeconds;
             _shadeWin.UpdateCountdown(showPill, txt, brush);
         }
+    }
+
+    private void OnTimerAlarmChanged(bool alarming)
+    {
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (alarming)
+            {
+                BtnTimer.Content = "🔕 停鈴";
+                BtnTimer.Background = (System.Windows.Media.Brush)new BrushConverter().ConvertFromString("#DC2626")!;
+            }
+            else
+            {
+                BtnTimer.Content = _timerWin.IsRunning ? $"{_timerWin.LeftSeconds / 60:00}:{_timerWin.LeftSeconds % 60:00}" : "倒數";
+                BtnTimer.Background = (System.Windows.Media.Brush)new BrushConverter().ConvertFromString("#0F766E")!;
+            }
+        });
     }
 
     private void OnDrag(object sender, MouseButtonEventArgs e)
@@ -165,8 +192,22 @@ public partial class MainWindow : Window
         Process.Start(new ProcessStartInfo("https://chenhan12345.github.io/note/") { UseShellExecute = true });
     }
 
+    private void OnQuickLinksClick(object sender, RoutedEventArgs e)
+    {
+        if (_quickLinksWin.IsVisible) { _quickLinksWin.Hide(); return; }
+        _quickLinksWin.LoadFrom(_settings);
+        _quickLinksWin.Left = Math.Max(10, Left + 90);
+        _quickLinksWin.Top = Top + 56;
+        _quickLinksWin.Show();
+    }
+
     private void OnTimerClick(object sender, RoutedEventArgs e)
     {
+        if (_timerWin.IsAlarming)
+        {
+            _timerWin.StopAlarm();
+            return;
+        }
         if (_timerWin.IsVisible) { _timerWin.Hide(); return; }
         _timerWin.Left = Math.Max(10, Left + 120);
         _timerWin.Top = Top + 56;
@@ -215,5 +256,6 @@ public partial class MainWindow : Window
         _timerWin.ShutdownAll();
         _lotteryWin.Close();
         _shadeWin.Close();
+        _quickLinksWin.Close();
     }
 }
