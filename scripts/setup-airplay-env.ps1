@@ -43,6 +43,15 @@ if (Test-Path $uxplayExe) {
     Write-Host "  ! 提醒：尚未找到 core\bin\uxplay.exe" -ForegroundColor Yellow
 }
 
+$mdnsExe = Join-Path $rootDir "core\bin\mDNSResponder.exe"
+if (Test-Path $mdnsExe) {
+    $mdnsRule = "AirClass-mDNSResponder"
+    $existingMdns = Get-NetFirewallRule -DisplayName $mdnsRule -ErrorAction SilentlyContinue
+    if ($existingMdns) { Remove-NetFirewallRule -DisplayName $mdnsRule }
+    New-NetFirewallRule -DisplayName $mdnsRule -Direction Inbound -Action Allow -Program $mdnsExe -Profile Private,Domain,Public | Out-Null
+    Write-Host "  + 已放行探索服務: $mdnsExe" -ForegroundColor Cyan
+}
+
 # 2. 檢查授權聲明
 Write-Host "`n[2/2] 檢查開源授權聲明..." -ForegroundColor Green
 if (Test-Path $noticePath) {
