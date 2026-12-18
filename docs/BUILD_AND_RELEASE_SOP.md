@@ -31,8 +31,9 @@ AirClass-Classroom-Pack/
 
 ## 2. 雲端編譯與打包規範 (`.github/workflows/build-v2-portable.yml`)
 
-1. **必須啟用 Bonjour SDK (`-DUSE_DNS_SD=1`)**：
+1. **必須啟用 Bonjour SDK (`-DUSE_DNS_SD=1`) 與跨 CPU 相容旗標 (`-DNO_MARCH_NATIVE=ON`)**：
    - 雖然 `FDH2/UxPlay` 支援無 Bonjour 編譯，但在 Windows 教室環境實測下，必須搭配 `Bonjour SDK`（`dnssd.dll` + `mDNSResponder.exe`）與 `-DUSE_DNS_SD=1`，iPad「螢幕鏡像輸出」才能穩定搜尋到裝置。
+   - **務必加上 `-DNO_MARCH_NATIVE=ON`**：`FDH2/UxPlay` 預設會在 CMake 啟用 `-O3 -march=native`，若 GitHub Actions 雲端編譯機使用較新 CPU（含 AVX-512 等指令集），編譯出來的 `uxplay.exe` 在一般筆電／教室電腦執行會直接以 `0xC000001D`（`-1073741795` 非法指令）閃退，加上 `-DNO_MARCH_NATIVE=ON` 可確保所有 x64 電腦相容。
 2. **三段式 `ldd` 相依 DLL 收集與 YouTube `-hls` 串流模組規範**：
    - 除了掃描 `uxplay.exe` 與 `core/lib/gstreamer-1.0/*.dll`，還必須打包 `core/lib/gio/modules/*.dll`（`glib-networking` TLS 模組）、`core/libexec/gstreamer-1.0/gst-plugin-scanner.exe`、`core/share/glib-2.0/schemas/gschemas.compiled` 與 `core/ssl/cert.pem`，並執行三輪 `ldd` 收集完整相依 DLL。
    - 嚴禁排除 `libgstsoup.dll`（`souphttpsrc`），否則啟用 `-hls` 播放 YouTube App 串流時會因無法建立 HTTPS 連線導致畫面消失。
