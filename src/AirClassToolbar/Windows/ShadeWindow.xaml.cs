@@ -14,6 +14,7 @@ public partial class ShadeWindow : Window
     private readonly DispatcherTimer _clockTimer = new() { Interval = TimeSpan.FromSeconds(1) };
     private AppSettings? _settings;
     private bool _hideText;
+    private string _textColorHex = "#F8FAFC";
 
     public event Action<AppSettings>? ShadeSettingsSaved;
 
@@ -27,7 +28,9 @@ public partial class ShadeWindow : Window
     {
         _settings = settings;
         _hideText = settings.ShadeHideText;
+        _textColorHex = string.IsNullOrWhiteSpace(settings.ShadeTextColor) ? "#F8FAFC" : settings.ShadeTextColor;
         ApplyImage(settings.ShadeImagePath);
+        ApplyTextColor(_textColorHex);
         ApplyTextVisibility();
     }
 
@@ -125,6 +128,35 @@ public partial class ShadeWindow : Window
         BtnToggleText.Content = _hideText ? "顯示文字" : "純淨看圖";
         bool hasImg = ShadeCustomImage.Visibility == Visibility.Visible;
         ShadeImageOverlay.Visibility = (hasImg && !_hideText) ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void ApplyTextColor(string? hex)
+    {
+        string safeHex = string.IsNullOrWhiteSpace(hex) ? "#F8FAFC" : hex.Trim();
+        try
+        {
+            var conv = new BrushConverter();
+            var fg = (System.Windows.Media.Brush)conv.ConvertFromString(safeHex)!;
+            ShadeClock.Foreground = fg;
+            ShadeMsg.Foreground = fg;
+
+            bool isDarkText = safeHex.Equals("#0F172A", StringComparison.OrdinalIgnoreCase);
+            ShadeDate.Foreground = (System.Windows.Media.Brush)conv.ConvertFromString(isDarkText ? "#334155" : "#CBD5E1")!;
+            ShadeMsgCard.Background = (System.Windows.Media.Brush)conv.ConvertFromString(isDarkText ? "#CCFFFFFF" : "#26FFFFFF")!;
+            ShadeImageOverlay.Background = (System.Windows.Media.Brush)conv.ConvertFromString(isDarkText ? "#18FFFFFF" : "#66000000")!;
+            _textColorHex = safeHex;
+        }
+        catch { }
+    }
+
+    private void OnTextColorClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is System.Windows.Controls.Button btn && btn.Tag is string hex)
+        {
+            ApplyTextColor(hex);
+            if (_settings != null) _settings.ShadeTextColor = _textColorHex;
+            SaveShadeSettings();
+        }
     }
 
     private void SaveShadeSettings()
