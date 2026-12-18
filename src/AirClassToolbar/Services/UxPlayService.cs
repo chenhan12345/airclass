@@ -84,20 +84,20 @@ public sealed class UxPlayService : IDisposable
                 string mdnsExe = Path.Combine(binDir, "mDNSResponder.exe");
                 if (Process.GetProcessesByName("mDNSResponder").Length == 0 && File.Exists(mdnsExe))
                 {
-                    var mpsi = new ProcessStartInfo
+                    try
                     {
-                        FileName = mdnsExe,
-                        WorkingDirectory = binDir,
-                        UseShellExecute = false,
-                        CreateNoWindow = true
-                    };
-                    var mp = new Process { StartInfo = mpsi };
-                    if (mp.Start())
-                    {
-                        _job.AddProcess(mp);
-                        _mdnsProc = mp;
-                        System.Threading.Thread.Sleep(300);
+                        var mpsi = new ProcessStartInfo
+                        {
+                            FileName = mdnsExe,
+                            WorkingDirectory = binDir,
+                            UseShellExecute = true,
+                            Verb = "runas",
+                            WindowStyle = ProcessWindowStyle.Hidden
+                        };
+                        Process.Start(mpsi);
+                        System.Threading.Thread.Sleep(500);
                     }
+                    catch { }
                 }
 
                 var proc = new Process { StartInfo = psi, EnableRaisingEvents = true };
