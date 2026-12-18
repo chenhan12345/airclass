@@ -11,7 +11,7 @@ namespace AirClassToolbar.Services;
 public enum SmartCropMode
 {
     AutoBlackBars,
-    IPadBrowserTopBar
+    StretchFull16By9
 }
 
 public sealed class SmartCropService : IDisposable
@@ -86,19 +86,12 @@ public sealed class SmartCropService : IDisposable
             }
 
             Rectangle clientAreaInWindow = GetClientBoundsInWindow(hwnd, winRect);
-            Rectangle cropRect = DetectCropRegion(hwnd, winRect, clientAreaInWindow, CurrentMode);
+            Rectangle contentRect = DetectCropRegion(hwnd, winRect, clientAreaInWindow);
 
-            if (cropRect.Width < clientAreaInWindow.Width * 0.35 ||
-                cropRect.Height < clientAreaInWindow.Height * 0.35)
+            if (contentRect.Width < clientAreaInWindow.Width * 0.35 ||
+                contentRect.Height < clientAreaInWindow.Height * 0.35)
             {
-                return (false, "有效畫面區域過小，已取消裁切以防誤裁");
-            }
-
-            int trimmedW = clientAreaInWindow.Width - cropRect.Width;
-            int trimmedH = clientAreaInWindow.Height - cropRect.Height;
-            if (trimmedW < 16 && trimmedH < 16)
-            {
-                return (false, "目前畫面沒有偵測到明顯黑邊");
+                contentRect = clientAreaInWindow;
             }
 
             _overlayWin ??= CreateOverlayWindow();
@@ -106,7 +99,7 @@ public sealed class SmartCropService : IDisposable
             _sourceRect = winRect;
             _expectedAspect = (double)winRect.Width / Math.Max(1, winRect.Height);
 
-            if (!_overlayWin.ShowCroppedSource(hwnd, cropRect, ownerToolbar))
+            if (!_overlayWin.ShowCroppedSource(hwnd, contentRect, new System.Drawing.Size(winRect.Width, winRect.Height), CurrentMode))
             {
                 Restore(silent: true);
                 return (false, "DWM 畫面裁切啟動失敗，已恢復原畫面");
@@ -115,16 +108,16 @@ public sealed class SmartCropService : IDisposable
             IsActive = true;
             _monitorTimer.Start();
 
-            string modeName = CurrentMode == SmartCropMode.IPadBrowserTopBar
-                ? "已套用模式 B（去頂欄＋黑邊）"
-                : "已套用模式 A（智慧去黑邊）";
+            string modeName = CurrentMode == SmartCropMode.StretchFull16By9
+                ? "已套用模式 B（強制拉滿 16:9・不裁切）"
+                : "已套用模式 A（等比例滿版・只切上下）";
             StateChanged?.Invoke(true, modeName);
             return (true, modeName);
         }
         catch (Exception ex)
         {
             Restore(silent: true);
-            return (false, $"去黑邊處理異常：{ex.Message}");
+            return (false, `去黑邊處理異常：${ex.Message}`);
         }
     }
 
@@ -152,7 +145,7 @@ public sealed class SmartCropService : IDisposable
         return new Rectangle(0, 0, winRect.Width, winRect.Height);
     }
 
-    private static Rectangle DetectCropRegion(IntPtr hwnd, UxPlayWindowHelper.RECT winRect, Rectangle clientArea, SmartCropMode mode)
+    private static Rectangle DetectCropRegion(IntPtr hwnd, UxPlayWindowHelper.RECT winRect, Rectangle clientArea)
     {
         int w = winRect.Width;
         int h = winRect.Height;
@@ -225,12 +218,6 @@ public sealed class SmartCropService : IDisposable
             {
                 if (IsColBlack(buf, stride, x, cTop, cBottom, stepY)) right = cRight - x;
                 else break;
-            }
-
-            if (mode == SmartCropMode.IPadBrowserTopBar)
-            {
-                int browserTop = (int)Math.Round(ch * 0.10);
-                top = Math.Max(top, browserTop);
             }
 
             return new Rectangle(
