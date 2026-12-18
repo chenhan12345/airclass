@@ -69,11 +69,13 @@ jobs:
             cp "$dll" core/lib/gstreamer-1.0/
           done
 
-          # 收集 uxplay.exe 與保留外掛的所有 /ucrt64/bin 相依 DLL
-          ldd core/bin/uxplay.exe core/lib/gstreamer-1.0/*.dll \
-            | awk '/=> \/ucrt64\/bin\// {print $3}' \
-            | sort -u \
-            | xargs -r -I{} cp -u "{}" core/bin/
+          # 收集 uxplay.exe 與保留外掛的所有 /ucrt64/bin 相依 DLL（兩輪確保遞迴相依完整）
+          for pass in 1 2; do
+            ldd core/bin/*.exe core/bin/*.dll core/lib/gstreamer-1.0/*.dll 2>/dev/null \
+              | awk '/=> \/ucrt64\/bin\// {print $3}' \
+              | sort -u \
+              | xargs -r -I{} cp -u "{}" core/bin/
+          done
 
           ls -lh core/bin/uxplay.exe
           echo "Total core/bin DLLs: $(ls core/bin/*.dll | wc -l)"
