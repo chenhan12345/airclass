@@ -14,6 +14,7 @@
         <span>AirClass 上課投影整合包 v2.0</span>
       </div>
       <div class="flex items-center gap-3 text-sm">
+        <a href="https://chenhan12345.github.io/" class="text-slate-300 hover:text-sky-400 transition">數位教學站</a>
         <a href="https://chenhan12345.github.io/note/" target="_blank" rel="noopener" class="text-slate-300 hover:text-sky-400 transition">課堂白板</a>
         <a href="https://github.com/chenhan12345/airclass" target="_blank" rel="noopener" class="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 font-medium transition">GitHub</a>
       </div>
@@ -38,7 +39,7 @@
         </a>
         <a href="https://github.com/chenhan12345/airclass/releases/download/v2.0.6/AirClass-Classroom-Pack.zip"
            class="px-6 py-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold shadow-lg shadow-sky-500/20 transition">
-          ✅ 下載 V2.0.6 原生核心版（新增 YouTube 串流修復）
+          ✅ 下載 V2.0.6 原生核心版（已實測正常）
         </a>
         <a href="https://github.com/chenhan12345/airclass/releases" target="_blank" rel="noopener"
            class="px-6 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 font-semibold transition">
@@ -50,7 +51,7 @@
         </a>
       </div>
       <p class="mt-4 text-xs md:text-sm text-slate-400">
-        💡 上課急用建議先下載 <strong class="text-emerald-400">V1.0.0（已實測通過）</strong>；<strong class="text-sky-400">V2.0.0（直連原生 FDH2/UxPlay）</strong> 為新版架構，目前標示為尚未實測。
+        💡 <strong class="text-sky-400">V2.0.6（已實測正常）</strong> 開啟工具列即自動待命投影，免額外主視窗；<strong class="text-emerald-400">V1.0.0（已實測通過）</strong> 為舊版 UxPlay Studio 架構保留備用。
       </p>
     </section>
 
@@ -89,14 +90,55 @@
       </div>
     </section>
 
-    <section class="max-w-4xl mx-auto px-4 pb-20">
+    <section class="max-w-4xl mx-auto px-4 pb-10">
       <div class="rounded-2xl border border-sky-900/60 bg-slate-900/50 p-6 md:p-8">
         <h2 class="text-xl font-bold text-white mb-4">⚙️ 如何修改投影裝置名稱與開啟 PIN 碼</h2>
         <ol class="space-y-3 text-sm md:text-base text-slate-300 list-decimal list-inside leading-relaxed">
           <li>點選課堂浮動工具列上的 <strong class="text-white">⚙ 設定</strong> 圖示，即可修改 <strong class="text-sky-300">投影裝置名稱</strong>（預設為 <code class="text-sky-300">AirClass-電腦名稱</code>，可改成如 <code class="text-sky-300">203教室</code>）。</li>
-          <li>可依需求勾選 <strong class="text-amber-300">啟用 4 位數 PIN 碼</strong>（防止隔壁班誤連）、YouTube 串流（<code class="text-slate-200">-hls</code>）或連線自動全螢幕。</li>
+          <li>可依需求勾選 <strong class="text-amber-300">啟用 4 位數 PIN 碼</strong>（防止隔壁班誤連）或 <strong class="text-slate-200">連線後自動全螢幕</strong>。</li>
           <li>按下 <strong class="text-sky-300">儲存並套用</strong>，工具列會自動重啟背景 <code class="text-sky-300">uxplay.exe</code> 並即時生效；若啟用 PIN 碼，iPad 連線時螢幕中央會自動彈出超大字體 4 位數 PIN 碼視窗！</li>
         </ol>
+      </div>
+    </section>
+
+    <section class="max-w-4xl mx-auto px-4 pb-10">
+      <div class="rounded-2xl border border-amber-700/50 bg-amber-950/20 p-6 md:p-8">
+        <h2 class="text-xl font-bold text-amber-300 mb-4">🎬 課堂播放 YouTube / 串流影片建議</h2>
+        <ul class="space-y-3 text-sm md:text-base text-slate-300 leading-relaxed">
+          <li>• <strong class="text-white">YouTube 播放建議（最穩做法）：</strong>請保持設定中的 <code class="text-sky-300">-hls</code> <strong class="text-amber-300">不要勾選（維持預設純螢幕鏡像）</strong>，並在 iPad <strong class="text-sky-300">改用 Safari 或 Chrome 瀏覽器開啟 YouTube 網頁版</strong>播放！這樣最穩定，也不會因為開 YouTube App 而跳出 AirPlay 圖示擋住畫面或發生串流中斷。</li>
+          <li>• <strong class="text-white">Netflix / Disney+ 等串流平台：</strong>受官方 DRM 版權保護限制，無法透過 iPad 無線 AirPlay 投影（會顯示黑畫面），請直接於教室電腦瀏覽器開啟播放。</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="max-w-4xl mx-auto px-4 pb-20">
+      <div class="rounded-2xl border border-rose-800/50 bg-slate-900/60 p-6 md:p-8 space-y-5">
+        <div>
+          <h2 class="text-xl font-bold text-rose-300 mb-3">🗑️ AirClass 資料夾刪不掉怎麼辦？</h2>
+          <p class="text-sm md:text-base text-slate-300 leading-relaxed">
+            刪除 AirClass 資料夾時，如果跳出「檔案正在使用中」，或刪到最後只剩下 <code class="text-sky-300">core</code> 資料夾裡的 <code class="text-sky-300">mDNSResponder.exe</code> 刪不掉，是因為 <strong class="text-white">Bonjour 廣播服務</strong>還在背景執行，鎖住了檔案。先結束它，就可以刪除。
+          </p>
+        </div>
+
+        <div>
+          <h3 class="text-base md:text-lg font-bold text-white mb-2.5">操作步驟</h3>
+          <ol class="space-y-2 text-sm md:text-base text-slate-300 list-decimal list-inside leading-relaxed">
+            <li>按 <kbd class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-200 text-xs">Ctrl</kbd> + <kbd class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-200 text-xs">Shift</kbd> + <kbd class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-200 text-xs">Esc</kbd> 開啟「工作管理員」</li>
+            <li>在上方搜尋框輸入 <code class="text-sky-300">bo</code>，找到 <strong class="text-white">Bonjour Service</strong></li>
+            <li>點一下 <strong class="text-white">Bonjour Service</strong> 選取它，再點右上角的「<strong class="text-rose-300">結束工作</strong>」</li>
+            <li>跳出確認視窗時，點「<strong class="text-rose-300">結束處理程序</strong>」</li>
+            <li>馬上回到檔案總管，把 AirClass 資料夾刪除</li>
+          </ol>
+        </div>
+
+        <div>
+          <h3 class="text-base md:text-lg font-bold text-amber-300 mb-2.5">注意事項</h3>
+          <ul class="space-y-2 text-sm md:text-base text-slate-300 leading-relaxed">
+            <li>• Bonjour Service 是系統服務，可能會自動重新啟動，所以結束後要立刻刪除；如果又跳出鎖住，再結束一次工作、再刪一次即可</li>
+            <li>• 刪除後如果這台電腦還要使用 AirPlay 投影，重新開機後 Bonjour 服務會自己恢復，或重新執行「<code class="text-sky-300">01_第一次使用請先執行_環境設定.bat</code>」</li>
+            <li>• 如果工作管理員裡找不到 Bonjour Service，改搜尋 <code class="text-sky-300">mDNSResponder</code>，結束工作後再刪除</li>
+          </ul>
+        </div>
       </div>
     </section>
   </main>
