@@ -40,6 +40,10 @@ public sealed class UxPlayService : IDisposable
         string binDir = Path.Combine(baseDir, "core", "bin");
         string exePath = Path.Combine(binDir, "uxplay.exe");
         string gstPluginPath = Path.Combine(baseDir, "core", "lib", "gstreamer-1.0");
+        string gioModulesPath = Path.Combine(baseDir, "core", "lib", "gio", "modules");
+        string gstScannerPath = Path.Combine(baseDir, "core", "libexec", "gstreamer-1.0", "gst-plugin-scanner.exe");
+        string glibSchemasPath = Path.Combine(baseDir, "core", "share", "glib-2.0", "schemas");
+        string sslCertFile = Path.Combine(baseDir, "core", "ssl", "cert.pem");
         string logDir = Path.Combine(baseDir, "logs");
         string logPath = Path.Combine(logDir, "uxplay.log");
 
@@ -55,7 +59,11 @@ public sealed class UxPlayService : IDisposable
 
         var args = new StringBuilder();
         args.Append($"-n \"{safeName}\"");
-        if (settings.EnableHls) args.Append(" -hls");
+        if (settings.EnableHls)
+        {
+            args.Append(settings.UseHlsPlaybin2 ? " -hls 2" : " -hls");
+            args.Append(" -lang zh-TW:zh-Hant:zh:en");
+        }
         args.Append(" -vs d3d11videosink");
         if (settings.EnablePin) args.Append(" -pin");
         if (settings.AutoFullscreen) args.Append(" -fs");
@@ -74,7 +82,27 @@ public sealed class UxPlayService : IDisposable
         };
 
         psi.Environment["GST_PLUGIN_PATH"] = gstPluginPath;
+        psi.Environment["GST_PLUGIN_PATH_1_0"] = gstPluginPath;
         psi.Environment["GST_PLUGIN_SYSTEM_PATH"] = "";
+        psi.Environment["GST_PLUGIN_SYSTEM_PATH_1_0"] = "";
+        if (File.Exists(gstScannerPath))
+        {
+            psi.Environment["GST_PLUGIN_SCANNER"] = gstScannerPath;
+            psi.Environment["GST_PLUGIN_SCANNER_1_0"] = gstScannerPath;
+        }
+        if (Directory.Exists(gioModulesPath))
+        {
+            psi.Environment["GIO_EXTRA_MODULES"] = gioModulesPath;
+        }
+        if (Directory.Exists(glibSchemasPath))
+        {
+            psi.Environment["GSETTINGS_SCHEMA_DIR"] = glibSchemasPath;
+        }
+        if (File.Exists(sslCertFile))
+        {
+            psi.Environment["SSL_CERT_FILE"] = sslCertFile;
+            psi.Environment["GTLS_SYSTEM_CA_FILE"] = sslCertFile;
+        }
         psi.Environment["GST_REGISTRY"] = Path.Combine(baseDir, "core", "gst-registry.bin");
         psi.Environment["LANG"] = "en_US.UTF-8";
         string curPath = Environment.GetEnvironmentVariable("PATH") ?? "";
