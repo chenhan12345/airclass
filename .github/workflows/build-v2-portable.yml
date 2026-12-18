@@ -4,10 +4,10 @@ on:
   workflow_dispatch:
     inputs:
       use_bonjour:
-        description: "Use Apple Bonjour DNS-SD instead of built-in mDNS"
+        description: "Use Apple Bonjour DNS-SD (recommended for Windows discovery)"
         required: false
         type: boolean
-        default: false
+        default: true
   push:
     tags:
       - "v2.*"
@@ -41,13 +41,21 @@ jobs:
             mingw-w64-ucrt-x86_64-gst-plugins-bad
             mingw-w64-ucrt-x86_64-gst-libav
 
+      - name: Prepare Bonjour SDK (x64)
+        if: ${{ inputs.use_bonjour != false }}
+        shell: pwsh
+        run: |
+          git clone --depth 1 https://github.com/leapbtw/uxplay-windows.git uxplay-win-helper
+          .\uxplay-win-helper\scripts\build-bonjour.ps1 -ProjectRoot "$PWD\uxplay-win-helper" -Architecture x64
+
       - name: Clone and build FDH2/UxPlay
         run: |
           set -e
           git clone --depth 1 https://github.com/FDH2/UxPlay.git uxplay-src
           cd uxplay-src
           CMAKE_FLAGS="-G Ninja -DCMAKE_BUILD_TYPE=Release"
-          if [ "${{ inputs.use_bonjour }}" = "true" ]; then
+          if [ "${{ inputs.use_bonjour }}" != "false" ]; then
+            export BONJOUR_SDK_HOME=$(cygpath -w "$(dirname "$PWD")/uxplay-win-helper/Bonjour SDK")
             CMAKE_FLAGS="$CMAKE_FLAGS -DUSE_DNS_SD=1"
           fi
           cmake -B build $CMAKE_FLAGS
@@ -58,6 +66,10 @@ jobs:
           set -e
           mkdir -p core/bin core/lib/gstreamer-1.0
           cp uxplay-src/build/uxplay.exe core/bin/
+          if [ "${{ inputs.use_bonjour }}" != "false" ]; then
+            cp "uxplay-win-helper/Bonjour SDK/Bin/x64/dnssd.dll" core/bin/
+            cp "uxplay-win-helper/Bonjour SDK/Bin/x64/mDNSResponder.exe" core/bin/
+          fi
 
           # 複製 GStreamer 外掛並排除 AirPlay/HLS 用不到的肥大外掛
           EXCLUDE_REGEX="opencv|vulkan|gtk|qt|qml|webrtc|srt|zbar|chromaprint|ladspa|lv2|mpeg2enc|x265|svtav1|aom|vpx|assrender|resindvd|dvd|openexr|spandsp|wildmidi|flite|gme|modplug|openmpt|fluidsynth|teletext|soup|curl"
