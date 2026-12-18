@@ -20,6 +20,8 @@ public sealed class UxPlayService : IDisposable
     private Process? _proc;
     private Process? _mdnsProc;
     private JobObject? _job;
+    private StreamWriter? _logWriter;
+    private string _lastLogLine = "";
     private readonly object _sync = new();
 
     public UxPlayState State { get; private set; } = UxPlayState.Stopped;
@@ -34,8 +36,11 @@ public sealed class UxPlayService : IDisposable
         Stop();
 
         string baseDir = AppContext.BaseDirectory;
-        string exePath = Path.Combine(baseDir, "core", "bin", "uxplay.exe");
+        string binDir = Path.Combine(baseDir, "core", "bin");
+        string exePath = Path.Combine(binDir, "uxplay.exe");
         string gstPluginPath = Path.Combine(baseDir, "core", "lib", "gstreamer-1.0");
+        string logDir = Path.Combine(baseDir, "logs");
+        string logPath = Path.Combine(logDir, "uxplay.log");
 
         if (!File.Exists(exePath))
         {
@@ -58,7 +63,7 @@ public sealed class UxPlayService : IDisposable
         {
             FileName = exePath,
             Arguments = args.ToString(),
-            WorkingDirectory = Path.GetDirectoryName(exePath)!,
+            WorkingDirectory = binDir,
             UseShellExecute = false,
             CreateNoWindow = true,
             RedirectStandardOutput = true,
@@ -71,7 +76,6 @@ public sealed class UxPlayService : IDisposable
         psi.Environment["GST_PLUGIN_SYSTEM_PATH"] = "";
         psi.Environment["GST_REGISTRY"] = Path.Combine(baseDir, "core", "gst-registry.bin");
         psi.Environment["LANG"] = "en_US.UTF-8";
-        string binDir = Path.Combine(baseDir, "core", "bin");
         string curPath = Environment.GetEnvironmentVariable("PATH") ?? "";
         psi.Environment["PATH"] = $"{binDir};{curPath}";
 
@@ -100,14 +104,25 @@ public sealed class UxPlayService : IDisposable
                     catch { }
                 }
 
+                try
+                {
+                    Directory.CreateDirectory(logDir);
+                    _lastLogLine = "";
+                    _logWriter = new StreamWriter(logPath, append: false, new UTF8Encoding(false)) { AutoFlush = true };
+                    _logWriter.WriteLine($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] Start: \"{exePath}\" {args}");
+                    _logWriter.WriteLine($"WorkingDirectory: {binDir}");
+                }
+                catch { _logWriter = null; }
+
                 var proc = new Process { StartInfo = psi, EnableRaisingEvents = true };
-                proc.OutputDataReceived += (_, e) => HandleOutput(e.Data);
-                proc.ErrorDataReceived += (_, e) => HandleOutput(e.Data);
+                proc.OutputDataReceived += (_, e) => HandleOutput("OUT", e.Data);
+                proc.ErrorDataReceived += (_, e) => HandleOutput("ERR", e.Data);
                 proc.Exited += (_, _) =>
                 {
                     if (ReferenceEquals(_proc, proc))
                     {
-                        SetState(UxPlayState.Error, "uxplay.exe 已結束");
+                        string detail = string.IsNullOrEmpty(_lastLogLine) ? "uxplay.exe 已結束" : $"uxplay.exe 已結束：{_lastLogLine}";
+                        SetState(UxPlayState.Error, detail);
                     }
                 };
 
@@ -130,9 +145,19 @@ public sealed class UxPlayService : IDisposable
         }
     }
 
-    private void HandleOutput(string? line)
+    private void HandleOutput(string stream, string? line)
     {
         if (string.IsNullOrWhiteSpace(line)) return;
+
+        lock (_sync)
+        {
+            _lastLogLine = line.Trim();
+            try
+            {
+                _logWriter?.WriteLine($"[{DateTime.Now:HH:mm:ss}][{stream}] {line}");
+            }
+            catch { }
+        }
 
         var m = PinRegex.Match(line);
         if (m.Success)
@@ -196,6 +221,11 @@ public sealed class UxPlayService : IDisposable
             {
                 try { _job.Dispose(); } catch { }
                 _job = null;
+            }
+            if (_logWriter != null)
+            {
+                try { _logWriter.Dispose(); } catch { }
+                _logWriter = null;
             }
             State = UxPlayState.Stopped;
         }
