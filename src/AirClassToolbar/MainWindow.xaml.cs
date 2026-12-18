@@ -312,8 +312,8 @@ public partial class MainWindow : Window
     {
         try
         {
-            MenuCropAuto.Header = "✓ 模式 A：智慧偵測黑邊（預設）";
-            MenuCropBrowser.Header = "模式 B：iPad 瀏覽器去頂欄 (10%)";
+            MenuCropAuto.Header = "✓ 模式 A：等比例滿版（只切上下 20%/80%）";
+            MenuCropBrowser.Header = "模式 B：強制拉滿 16:9（不裁切）";
             var (ok, msg) = App.SmartCrop.ToggleOrApply(this, SmartCropMode.AutoBlackBars);
             if (ok && App.SmartCrop.IsActive) BringToolbarAboveWithoutFocus();
             else if (!ok)
@@ -331,9 +331,9 @@ public partial class MainWindow : Window
     {
         try
         {
-            MenuCropAuto.Header = "模式 A：智慧偵測黑邊（預設）";
-            MenuCropBrowser.Header = "✓ 模式 B：iPad 瀏覽器去頂欄 (10%)";
-            var (ok, msg) = App.SmartCrop.ToggleOrApply(this, SmartCropMode.IPadBrowserTopBar);
+            MenuCropAuto.Header = "模式 A：等比例滿版（只切上下 20%/80%）";
+            MenuCropBrowser.Header = "✓ 模式 B：強制拉滿 16:9（不裁切）";
+            var (ok, msg) = App.SmartCrop.ToggleOrApply(this, SmartCropMode.StretchFull16By9);
             if (ok && App.SmartCrop.IsActive) BringToolbarAboveWithoutFocus();
             else if (!ok)
             {
