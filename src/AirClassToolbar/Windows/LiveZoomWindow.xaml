@@ -1,0 +1,77 @@
+<Window x:Class="AirClassToolbar.Windows.LiveZoomWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="AirClass 即時放大鏡"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ResizeMode="NoResize"
+        Focusable="True"
+        SourceInitialized="OnSourceInitialized"
+        PreviewMouseWheel="OnPreviewMouseWheel"
+        PreviewKeyDown="OnPreviewKeyDown">
+  <Window.Resources>
+    <Style x:Key="ZBtn" TargetType="Button">
+      <Setter Property="Foreground" Value="#F8FAFC"/>
+      <Setter Property="Background" Value="#475569"/>
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Padding" Value="9,4"/>
+      <Setter Property="Margin" Value="2,0"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="b" Background="{TemplateBinding Background}" CornerRadius="8" Padding="{TemplateBinding Padding}">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Opacity" Value="0.85"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="ResizeGrip" TargetType="Thumb">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Opacity" Value="0"/>
+    </Style>
+  </Window.Resources>
+
+  <Border CornerRadius="10" BorderBrush="#38BDF8" BorderThickness="2" Background="#0F172A">
+    <Border.Effect>
+      <DropShadowEffect BlurRadius="22" ShadowDepth="4" Opacity="0.6" Color="#000000"/>
+    </Border.Effect>
+    <Grid ClipToBounds="True">
+      <Image x:Name="ZoomImage"
+             Stretch="Fill"
+             RenderOptions.BitmapScalingMode="HighQuality"
+             Cursor="SizeAll"
+             MouseLeftButtonDown="OnImageDrag"/>
+
+      <!-- 右上角半透明極簡控制列 -->
+      <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8"
+              Background="#CC0F172A" BorderBrush="#475569" BorderThickness="1"
+              CornerRadius="10" Padding="4,3">
+        <StackPanel Orientation="Horizontal">
+          <Button x:Name="BtnFreeze" Content="⏸ 定格" Click="OnFreezeClick" Background="#334155" Style="{StaticResource ZBtn}" ToolTip="暫停／恢復即時同步"/>
+          <Button Content="🔄 重選" Click="OnReselectClick" Background="#0284C7" Style="{StaticResource ZBtn}" ToolTip="重新框選放大範圍"/>
+          <Button Content="✕" Click="OnCloseClick" Background="#991B1B" Width="26" Padding="0,4" Style="{StaticResource ZBtn}" ToolTip="關閉放大鏡 (Esc)"/>
+        </StackPanel>
+      </Border>
+
+      <!-- 四邊與四角等比例縮放拖曳區 -->
+      <Thumb HorizontalAlignment="Left" Width="7" Cursor="SizeWE" Style="{StaticResource ResizeGrip}" DragDelta="OnResizeLeft"/>
+      <Thumb HorizontalAlignment="Right" Width="7" Cursor="SizeWE" Style="{StaticResource ResizeGrip}" DragDelta="OnResizeRight"/>
+      <Thumb VerticalAlignment="Top" Height="7" Cursor="SizeNS" Style="{StaticResource ResizeGrip}" DragDelta="OnResizeTop"/>
+      <Thumb VerticalAlignment="Bottom" Height="7" Cursor="SizeNS" Style="{StaticResource ResizeGrip}" DragDelta="OnResizeBottom"/>
+      <Thumb HorizontalAlignment="Left" VerticalAlignment="Top" Width="12" Height="12" Cursor="SizeNWSE" Style="{StaticResource ResizeGrip}" DragDelta="OnResizeTopLeft"/>
+      <Thumb HorizontalAlignment="Right" VerticalAlignment="Top" Width="12" Height="12" Cursor="SizeNESW" Style="{StaticResource ResizeGrip}" DragDelta="OnResizeTopRight"/>
+      <Thumb HorizontalAlignment="Left" VerticalAlignment="Bottom" Width="12" Height="12" Cursor="SizeNESW" Style="{StaticResource ResizeGrip}" DragDelta="OnResizeBottomLeft"/>
+      <Thumb HorizontalAlignment="Right" VerticalAlignment="Bottom" Width="12" Height="12" Cursor="SizeNWSE" Style="{StaticResource ResizeGrip}" DragDelta="OnResizeBottomRight"/>
+    </Grid>
+  </Border>
+</Window>
