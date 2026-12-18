@@ -55,7 +55,7 @@ jobs:
           set -e
           git clone --depth 1 https://github.com/FDH2/UxPlay.git uxplay-src
           cd uxplay-src
-          CMAKE_FLAGS="-G Ninja -DCMAKE_BUILD_TYPE=Release"
+          CMAKE_FLAGS="-G Ninja -DCMAKE_BUILD_TYPE=Release -DNO_MARCH_NATIVE=ON"
           if [ "${{ github.event_name }}" != "workflow_dispatch" ] || [ "${{ inputs.use_bonjour }}" = "true" ]; then
             export BONJOUR_SDK_HOME=$(cygpath -w "$(dirname "$PWD")/uxplay-win-helper/Bonjour SDK")
             CMAKE_FLAGS="$CMAKE_FLAGS -DUSE_DNS_SD=1"
