@@ -10,7 +10,7 @@ public partial class SpotlightWindow : Window
 {
     private bool _isCircle = true;
     private bool _locked = false;
-    private double _radius = 160;
+    private double _radius = 180;
     private System.Windows.Point _center = new(400, 300);
 
     public event Action<bool>? SpotlightStateChanged;
@@ -47,6 +47,9 @@ public partial class SpotlightWindow : Window
                 _center = new System.Windows.Point(Width / 2.0, Height / 2.0);
 
             Show();
+            Activate();
+            Focus();
+            SyncSizeChecks();
             UpdateSpotlightGeometry();
             SpotlightStateChanged?.Invoke(true);
         }
@@ -104,7 +107,28 @@ public partial class SpotlightWindow : Window
     private void OnOverlayMouseWheel(object sender, MouseWheelEventArgs e)
     {
         _radius = Math.Clamp(_radius + (e.Delta > 0 ? 22 : -22), 60, 600);
+        SyncSizeChecks();
         UpdateSpotlightGeometry();
+        e.Handled = true;
+    }
+
+    private void OnSizePresetClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is System.Windows.Controls.MenuItem item && double.TryParse(item.Tag?.ToString(), out double r))
+        {
+            _radius = Math.Clamp(r, 60, 600);
+            SyncSizeChecks();
+            UpdateSpotlightGeometry();
+        }
+    }
+
+    private void SyncSizeChecks()
+    {
+        MenuSize90.IsChecked = Math.Abs(_radius - 90) < 12;
+        MenuSize130.IsChecked = Math.Abs(_radius - 130) < 12;
+        MenuSize180.IsChecked = Math.Abs(_radius - 180) < 12;
+        MenuSize280.IsChecked = Math.Abs(_radius - 280) < 12;
+        MenuSize400.IsChecked = Math.Abs(_radius - 400) < 12;
     }
 
     private void OnOverlayKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
