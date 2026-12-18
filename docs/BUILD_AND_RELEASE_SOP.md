@@ -33,10 +33,12 @@ AirClass-Classroom-Pack/
 
 1. **必須啟用 Bonjour SDK (`-DUSE_DNS_SD=1`)**：
    - 雖然 `FDH2/UxPlay` 支援無 Bonjour 編譯，但在 Windows 教室環境實測下，必須搭配 `Bonjour SDK`（`dnssd.dll` + `mDNSResponder.exe`）與 `-DUSE_DNS_SD=1`，iPad「螢幕鏡像輸出」才能穩定搜尋到裝置。
-2. **兩段式 `ldd` 相依 DLL 收集**：
-   - 除了掃描 `uxplay.exe` 的相依 DLL，還必須掃描 `core/lib/gstreamer-1.0/*.dll` 的相依 DLL 並全數複製進 `core/bin/`，否則工具列從外層目錄啟動時會因找不到 DLL 而閃退。
+2. **三段式 `ldd` 相依 DLL 收集與 YouTube `-hls` 串流模組規範**：
+   - 除了掃描 `uxplay.exe` 與 `core/lib/gstreamer-1.0/*.dll`，還必須打包 `core/lib/gio/modules/*.dll`（`glib-networking` TLS 模組）、`core/libexec/gstreamer-1.0/gst-plugin-scanner.exe`、`core/share/glib-2.0/schemas/gschemas.compiled` 與 `core/ssl/cert.pem`，並執行三輪 `ldd` 收集完整相依 DLL。
+   - 嚴禁排除 `libgstsoup.dll`（`souphttpsrc`），否則啟用 `-hls` 播放 YouTube App 串流時會因無法建立 HTTPS 連線導致畫面消失。
+   - 打包最後必須以臨時複製的 `_gst-inspect-test.exe`（清空 `/ucrt64/bin` PATH）隔離驗證 `souphttpsrc`、`hlsdemux`、`hlsdemux2`、`playbin`、`playbin3`、`avdec_h264`、`d3d11videosink`、`wasapi2sink` 皆可獨立載入。
 3. **排除非必要外掛（避免啟動警告）**：
-   - 打包時必須明確排除 `libgstcodec2json.dll`（以及其他肥大且 AirPlay/HLS 用不到的外掛，如 `opencv`、`vulkan`、`gtk`、`qt`、`webrtc`、`srt`、`zbar`、`x265` 等），避免執行時跳出 GStreamer plugin 載入警告。
+   - 打包時必須明確排除 `libgstcodec2json.dll`（以及其他肥大且 AirPlay/HLS 用不到的外掛，如 `opencv`、`vulkan`、`gtk`、`qml`、`qt6`、`qt5`、`webrtc`、`zbar`、`x265` 等），避免執行時跳出 GStreamer plugin 載入警告。
 4. **獨立觸發條件**：
    - 推送 `v2.*` 標籤（或於 GitHub Actions 手動 `workflow_dispatch`）時自動執行 `build-uxplay`、`build-wpf`、`assemble` 三項作業，**絕對不改動 `v1.0.0` Release**。
 
@@ -50,8 +52,12 @@ AirClass-Classroom-Pack/
    - `ProcessStartInfo.WorkingDirectory` 必須設為 `core\bin` 完整路徑（由 `AppContext.BaseDirectory` 動態推算）。
    - 子行程環境變數必須設定：
      - `PATH`：將 `core\bin` 置於最前方（`${binDir};{curPath}`）。
-     - `GST_PLUGIN_PATH`：指向 `core\lib\gstreamer-1.0`。
-     - `GST_PLUGIN_SYSTEM_PATH`：設為空字串 `""`，避免被電腦其他軟體的 GStreamer 套件干擾。
+     - `GST_PLUGIN_PATH` / `GST_PLUGIN_PATH_1_0`：指向 `core\lib\gstreamer-1.0`。
+     - `GST_PLUGIN_SYSTEM_PATH` / `GST_PLUGIN_SYSTEM_PATH_1_0`：設為空字串 `""`，避免被電腦其他軟體的 GStreamer 套件干擾。
+     - `GST_PLUGIN_SCANNER` / `GST_PLUGIN_SCANNER_1_0`：指向 `core\libexec\gstreamer-1.0\gst-plugin-scanner.exe`。
+     - `GIO_EXTRA_MODULES`：指向 `core\lib\gio\modules`（YouTube HTTPS HLS 必備）。
+     - `GSETTINGS_SCHEMA_DIR`：指向 `core\share\glib-2.0\schemas`。
+     - `SSL_CERT_FILE` / `GTLS_SYSTEM_CA_FILE`：指向 `core\ssl\cert.pem`。
      - `GST_REGISTRY`：指向 `core\gst-registry.bin`。
      - `LANG`：設為 `en_US.UTF-8`。
 2. **Bonjour / `mDNSResponder.exe` 正確啟動順序（根治 `-65563`）**：
