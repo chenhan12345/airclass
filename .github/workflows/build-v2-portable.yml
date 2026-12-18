@@ -40,6 +40,8 @@ jobs:
             mingw-w64-ucrt-x86_64-gst-plugins-good
             mingw-w64-ucrt-x86_64-gst-plugins-bad
             mingw-w64-ucrt-x86_64-gst-libav
+            mingw-w64-ucrt-x86_64-libsoup3
+            mingw-w64-ucrt-x86_64-glib-networking
 
       - name: Prepare Bonjour SDK (x64)
         if: github.event_name != 'workflow_dispatch' || inputs.use_bonjour == true
@@ -64,15 +66,15 @@ jobs:
       - name: Package slim core/bin and core/lib/gstreamer-1.0
         run: |
           set -e
-          mkdir -p core/bin core/lib/gstreamer-1.0
+          mkdir -p core/bin core/lib/gstreamer-1.0 core/lib/gio/modules core/libexec/gstreamer-1.0
           cp uxplay-src/build/uxplay.exe core/bin/
           if [ "${{ github.event_name }}" != "workflow_dispatch" ] || [ "${{ inputs.use_bonjour }}" = "true" ]; then
             cp "uxplay-win-helper/Bonjour SDK/Bin/x64/dnssd.dll" core/bin/
             cp "uxplay-win-helper/Bonjour SDK/Bin/x64/mDNSResponder.exe" core/bin/
           fi
 
-          # 複製 GStreamer 外掛並排除 AirPlay/HLS 用不到的肥大外掛與已知缺相依模組
-          EXCLUDE_REGEX="codec2json|opencv|vulkan|gtk|qt|qml|webrtc|srt|zbar|chromaprint|ladspa|lv2|mpeg2enc|x265|svtav1|aom|vpx|assrender|resindvd|dvd|openexr|spandsp|wildmidi|flite|gme|modplug|openmpt|fluidsynth|teletext|soup|curl"
+          # 複製 GStreamer 外掛並保留 soup (YouTube HLS 必備)，排除用不到的肥大外掛與已知缺相依模組
+          EXCLUDE_REGEX="codec2json|opencv|vulkan|gtk|qml|qt6|qt5|qroverlay|webrtc|libgstsrt\.|zbar|chromaprint|ladspa|lv2|mpeg2enc|x265|svtav1|aom|vpx|assrender|resindvd|dvdspu|dvdsub|dvdread|openexr|spandsp|wildmidi|flite|gme|modplug|openmpt|fluidsynth|teletext|curl"
           for dll in /ucrt64/lib/gstreamer-1.0/*.dll; do
             base=$(basename "$dll")
             if echo "$base" | grep -qiE "$EXCLUDE_REGEX"; then
@@ -81,18 +83,60 @@ jobs:
             cp "$dll" core/lib/gstreamer-1.0/
           done
 
-          # 收集 uxplay.exe 與保留外掛的所有 /ucrt64/bin 相依 DLL（兩輪確保遞迴相依完整）
-          for pass in 1 2; do
-            find core/bin core/lib/gstreamer-1.0 -maxdepth 1 -type f \( -name '*.exe' -o -name '*.dll' \) -print0 \
+          # 複製 GIO TLS 模組、GStreamer scanner、GLib schemas 與 CA 憑證（HTTPS HLS 串流必備）
+          cp /ucrt64/lib/gio/modules/*.dll core/lib/gio/modules/
+          cp /ucrt64/libexec/gstreamer-1.0/gst-plugin-scanner.exe core/libexec/gstreamer-1.0/
+          if [ -f /ucrt64/share/glib-2.0/schemas/gschemas.compiled ]; then
+            mkdir -p core/share/glib-2.0/schemas
+            cp /ucrt64/share/glib-2.0/schemas/gschemas.compiled core/share/glib-2.0/schemas/
+          fi
+          for cert in /ucrt64/etc/ssl/certs/ca-bundle.crt /ucrt64/ssl/cert.pem /ucrt64/etc/pki/tls/certs/ca-bundle.crt; do
+            if [ -f "$cert" ]; then
+              mkdir -p core/ssl
+              cp "$cert" core/ssl/cert.pem
+              break
+            fi
+          done
+
+          # 收集 uxplay.exe、保留外掛、GIO 模組與 scanner 的所有 /ucrt64/bin 相依 DLL（三輪確保遞迴相依完整）
+          for pass in 1 2 3; do
+            find core/bin core/lib/gstreamer-1.0 core/lib/gio/modules core/libexec/gstreamer-1.0 -maxdepth 1 -type f \( -name '*.exe' -o -name '*.dll' \) -print0 \
               | xargs -0 ldd 2>/dev/null \
               | awk '/=> \/ucrt64\/bin\// {print $3}' \
               | sort -u \
               | xargs -r -I{} cp -u "{}" core/bin/
           done
 
+          # 隔離驗證：清空 /ucrt64/bin PATH，確認鏡像與 YouTube HLS 核心元件皆可獨立載入
+          cp /ucrt64/bin/gst-inspect-1.0.exe core/bin/_gst-inspect-test.exe
+          CORE_WIN=$(cygpath -w "$PWD/core")
+          for feat in souphttpsrc hlsdemux hlsdemux2 playbin playbin3 tsdemux qtdemux avdec_h264 avdec_h265 avdec_aac d3d11videosink wasapi2sink; do
+            echo "Verifying isolated GStreamer feature: $feat"
+            env -i \
+              SYSTEMROOT="$SYSTEMROOT" \
+              WINDIR="$WINDIR" \
+              TEMP="$TEMP" \
+              TMP="$TMP" \
+              PATH="$PWD/core/bin:/c/Windows/System32:/c/Windows" \
+              GST_PLUGIN_PATH="$CORE_WIN\\lib\\gstreamer-1.0" \
+              GST_PLUGIN_PATH_1_0="$CORE_WIN\\lib\\gstreamer-1.0" \
+              GST_PLUGIN_SYSTEM_PATH="" \
+              GST_PLUGIN_SYSTEM_PATH_1_0="" \
+              GST_PLUGIN_SCANNER="$CORE_WIN\\libexec\\gstreamer-1.0\\gst-plugin-scanner.exe" \
+              GIO_EXTRA_MODULES="$CORE_WIN\\lib\\gio\\modules" \
+              GSETTINGS_SCHEMA_DIR="$CORE_WIN\\share\\glib-2.0\\schemas" \
+              SSL_CERT_FILE="$CORE_WIN\\ssl\\cert.pem" \
+              GTLS_SYSTEM_CA_FILE="$CORE_WIN\\ssl\\cert.pem" \
+              GST_REGISTRY="$CORE_WIN\\test-registry.bin" \
+              "$PWD/core/bin/_gst-inspect-test.exe" "$feat" >/dev/null
+          done
+          rm -f core/bin/_gst-inspect-test.exe core/test-registry.bin
+          echo "All isolated GStreamer Mirror + HLS features verified!"
+
           ls -lh core/bin/uxplay.exe
           echo "Total core/bin DLLs: $(ls core/bin/*.dll | wc -l)"
           echo "Total GStreamer plugins: $(ls core/lib/gstreamer-1.0/*.dll | wc -l)"
+          echo "Total GIO modules: $(ls core/lib/gio/modules/*.dll | wc -l)"
 
       - name: Upload uxplay-core artifact
         uses: actions/upload-artifact@v4
