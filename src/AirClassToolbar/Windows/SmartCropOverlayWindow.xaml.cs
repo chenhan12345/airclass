@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
-using System.Windows.Media;
+using AirClassToolbar.Services;
 
 namespace AirClassToolbar.Windows;
 
@@ -13,6 +13,9 @@ public partial class SmartCropOverlayWindow : Window
     private const int DWM_TNP_RECTSOURCE = 0x00000002;
     private const int DWM_TNP_OPACITY = 0x00000004;
     private const int DWM_TNP_VISIBLE = 0x00000008;
+
+    private static readonly IntPtr HWND_TOPMOST = new(-1);
+    private const uint SWP_NOSENDCHANGING = 0x0400;
 
     [StructLayout(LayoutKind.Sequential)]
     private struct RECT
@@ -59,6 +62,10 @@ public partial class SmartCropOverlayWindow : Window
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool GetClientRect(IntPtr hWnd, out RECT lpRect);
 
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
+
     private IntPtr _thumbHandle = IntPtr.Zero;
 
     public event Action? EscapePressed;
@@ -68,34 +75,45 @@ public partial class SmartCropOverlayWindow : Window
         InitializeComponent();
     }
 
-    public bool ShowCroppedSource(IntPtr sourceHwnd, System.Drawing.Rectangle cropRectInSource, Window ownerToolbar)
+    public bool ShowCroppedSource(
+        IntPtr sourceHwnd,
+        System.Drawing.Rectangle contentInWindow,
+        System.Drawing.Size capturedWinSize,
+        SmartCropMode mode)
     {
         try
         {
             UnregisterThumb();
 
-            var screen = System.Windows.Forms.Screen.FromHandle(sourceHwnd);
-            var bounds = screen.Bounds;
-
-            var dpi = VisualTreeHelper.GetDpi(ownerToolbar);
-            double scaleX = dpi.DpiScaleX > 0 ? dpi.DpiScaleX : 1.0;
-            double scaleY = dpi.DpiScaleY > 0 ? dpi.DpiScaleY : 1.0;
-
-            Left = bounds.Left / scaleX;
-            Top = bounds.Top / scaleY;
-            Width = bounds.Width / scaleX;
-            Height = bounds.Height / scaleY;
+            int monX, monY, monW, monH;
+            if (UxPlayWindowHelper.TryGetMonitorRect(sourceHwnd, out var monRect))
+            {
+                monX = monRect.Left;
+                monY = monRect.Top;
+                monW = monRect.Width;
+                monH = monRect.Height;
+            }
+            else
+            {
+                var bounds = System.Windows.Forms.Screen.FromHandle(sourceHwnd).Bounds;
+                monX = bounds.Left;
+                monY = bounds.Top;
+                monW = bounds.Width;
+                monH = bounds.Height;
+            }
 
             Show();
-            Activate();
-            Focus();
-
             IntPtr destHwnd = new WindowInteropHelper(this).Handle;
             if (destHwnd == IntPtr.Zero)
             {
                 CloseOverlay();
                 return false;
             }
+
+            // 直接以實體像素定位全螢幕覆蓋，避開 125% / 150% DPI 邏輯像素換算錯位
+            SetWindowPos(destHwnd, HWND_TOPMOST, monX, monY, monW, monH, SWP_NOSENDCHANGING);
+            Activate();
+            Focus();
 
             int hr = DwmRegisterThumbnail(destHwnd, sourceHwnd, out _thumbHandle);
             if (hr != 0 || _thumbHandle == IntPtr.Zero)
@@ -114,19 +132,51 @@ public partial class SmartCropOverlayWindow : Window
             int destW = Math.Max(1, destClient.Right - destClient.Left);
             int destH = Math.Max(1, destClient.Bottom - destClient.Top);
 
-            int sLeft = Math.Clamp(cropRectInSource.Left, 0, Math.Max(0, srcSize.x - 10));
-            int sTop = Math.Clamp(cropRectInSource.Top, 0, Math.Max(0, srcSize.y - 10));
-            int sRight = Math.Clamp(cropRectInSource.Right, sLeft + 10, srcSize.x);
-            int sBottom = Math.Clamp(cropRectInSource.Bottom, sTop + 10, srcSize.y);
+            // 將擷取座標等比對應到 DWM Thumbnail 來源實體像素座標
+            double rx = (double)srcSize.x / Math.Max(1, capturedWinSize.Width);
+            double ry = (double)srcSize.y / Math.Max(1, capturedWinSize.Height);
 
-            int cropW = Math.Max(1, sRight - sLeft);
-            int cropH = Math.Max(1, sBottom - sTop);
+            int cLeft = Math.Clamp((int)Math.Round(contentInWindow.Left * rx), 0, Math.Max(0, srcSize.x - 10));
+            int cTop = Math.Clamp((int)Math.Round(contentInWindow.Top * ry), 0, Math.Max(0, srcSize.y - 10));
+            int cRight = Math.Clamp((int)Math.Round(contentInWindow.Right * rx), cLeft + 10, srcSize.x);
+            int cBottom = Math.Clamp((int)Math.Round(contentInWindow.Bottom * ry), cTop + 10, srcSize.y);
 
-            double scale = Math.Min((double)destW / cropW, (double)destH / cropH);
-            int targetW = Math.Max(1, (int)Math.Round(cropW * scale));
-            int targetH = Math.Max(1, (int)Math.Round(cropH * scale));
-            int offX = (destW - targetW) / 2;
-            int offY = (destH - targetH) / 2;
+            int contentW = Math.Max(1, cRight - cLeft);
+            int contentH = Math.Max(1, cBottom - cTop);
+
+            int sLeft = cLeft;
+            int sRight = cRight;
+            int sTop = cTop;
+            int sBottom = cBottom;
+
+            int dLeft = 0;
+            int dTop = 0;
+            int dRight = destW;
+            int dBottom = destH;
+
+            if (mode == SmartCropMode.AutoBlackBars)
+            {
+                // A 模式：等比例撐滿螢幕寬度（絕不切左右），若高度溢出則上方切 20%、下方切 80%
+                int neededH = Math.Max(10, (int)Math.Round(contentW * ((double)destH / destW)));
+                if (contentH > neededH)
+                {
+                    int overflowH = contentH - neededH;
+                    sTop = cTop + (int)Math.Round(overflowH * 0.20);
+                    sBottom = Math.Min(cBottom, sTop + neededH);
+                }
+                else
+                {
+                    // 來源本身已等於或寬於目標螢幕比例，等比例置中放大
+                    double scale = Math.Min((double)destW / contentW, (double)destH / contentH);
+                    int targetW = Math.Max(1, (int)Math.Round(contentW * scale));
+                    int targetH = Math.Max(1, (int)Math.Round(contentH * scale));
+                    dLeft = (destW - targetW) / 2;
+                    dTop = (destH - targetH) / 2;
+                    dRight = dLeft + targetW;
+                    dBottom = dTop + targetH;
+                }
+            }
+            // B 模式 (StretchFull16By9)：sLeft/sTop/sRight/sBottom 保持完整內容不裁切，直接映射到 (0, 0, destW, destH) 滿版 16:9
 
             var props = new DWM_THUMBNAIL_PROPERTIES
             {
@@ -134,7 +184,7 @@ public partial class SmartCropOverlayWindow : Window
                 fVisible = true,
                 opacity = 255,
                 rcSource = new RECT { Left = sLeft, Top = sTop, Right = sRight, Bottom = sBottom },
-                rcDestination = new RECT { Left = offX, Top = offY, Right = offX + targetW, Bottom = offY + targetH }
+                rcDestination = new RECT { Left = dLeft, Top = dTop, Right = dRight, Bottom = dBottom }
             };
 
             if (DwmUpdateThumbnailProperties(_thumbHandle, ref props) != 0)
