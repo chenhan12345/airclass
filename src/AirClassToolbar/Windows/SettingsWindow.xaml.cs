@@ -7,6 +7,7 @@ namespace AirClassToolbar.Windows;
 
 public partial class SettingsWindow : Window
 {
+    private AppSettings? _current;
     public event Action<AppSettings>? SettingsApplied;
 
     public SettingsWindow()
@@ -16,6 +17,7 @@ public partial class SettingsWindow : Window
 
     public void LoadFrom(AppSettings settings)
     {
+        _current = settings;
         DeviceNameBox.Text = settings.DeviceName;
         PinCheck.IsChecked = settings.EnablePin;
         HlsCheck.IsChecked = settings.EnableHls;
@@ -41,14 +43,12 @@ public partial class SettingsWindow : Window
 
     private void OnSave(object sender, RoutedEventArgs e)
     {
-        var updated = new AppSettings
-        {
-            DeviceName = string.IsNullOrWhiteSpace(DeviceNameBox.Text) ? $"AirClass-{Environment.MachineName}" : DeviceNameBox.Text.Trim(),
-            EnablePin = PinCheck.IsChecked == true,
-            EnableHls = HlsCheck.IsChecked == true,
-            UseHlsPlaybin2 = HlsV2Check.IsChecked == true,
-            AutoFullscreen = FsCheck.IsChecked == true
-        };
+        var updated = _current ?? SettingsStore.Load();
+        updated.DeviceName = string.IsNullOrWhiteSpace(DeviceNameBox.Text) ? $"AirClass-{Environment.MachineName}" : DeviceNameBox.Text.Trim();
+        updated.EnablePin = PinCheck.IsChecked == true;
+        updated.EnableHls = HlsCheck.IsChecked == true;
+        updated.UseHlsPlaybin2 = HlsV2Check.IsChecked == true;
+        updated.AutoFullscreen = FsCheck.IsChecked == true;
         SettingsStore.Save(updated);
         Hide();
         SettingsApplied?.Invoke(updated);
