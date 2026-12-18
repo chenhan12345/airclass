@@ -50,6 +50,26 @@ if (Test-Path $mdnsExe) {
     if ($existingMdns) { Remove-NetFirewallRule -DisplayName $mdnsRule }
     New-NetFirewallRule -DisplayName $mdnsRule -Direction Inbound -Action Allow -Program $mdnsExe -Profile Private,Domain,Public | Out-Null
     Write-Host "  + 已放行探索服務: $mdnsExe" -ForegroundColor Cyan
+
+    # 安裝並啟動 Bonjour Service（之後免系統管理員即可背景運作）
+    $bonjour = Get-Service -Name "Bonjour Service" -ErrorAction SilentlyContinue
+    if (-not $bonjour) {
+        try {
+            Start-Process -FilePath $mdnsExe -ArgumentList "-install" -Wait -WindowStyle Hidden
+        } catch {}
+        $bonjour = Get-Service -Name "Bonjour Service" -ErrorAction SilentlyContinue
+        if (-not $bonjour) {
+            New-Service -Name "Bonjour Service" -BinaryPathName "`"$mdnsExe`"" -DisplayName "Bonjour Service" -StartupType Automatic -ErrorAction SilentlyContinue | Out-Null
+            $bonjour = Get-Service -Name "Bonjour Service" -ErrorAction SilentlyContinue
+        }
+    }
+    if ($bonjour) {
+        if ($bonjour.Status -ne "Running") {
+            Start-Service -Name "Bonjour Service" -ErrorAction SilentlyContinue
+        }
+        $bonjour.Refresh()
+        Write-Host "  ✓ Bonjour Service 狀態: $($bonjour.Status)" -ForegroundColor Green
+    }
 }
 
 # 2. 檢查授權聲明
