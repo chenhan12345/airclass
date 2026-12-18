@@ -36,7 +36,10 @@
       </LinearGradientBrush>
     </Grid.Background>
 
-    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="980" Margin="40">
+    <Image x:Name="ShadeCustomImage" Stretch="UniformToFill" Visibility="Collapsed"/>
+    <Border x:Name="ShadeImageOverlay" Background="#66000000" Visibility="Collapsed"/>
+
+    <StackPanel x:Name="ShadeContentPanel" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="980" Margin="40">
       <TextBlock x:Name="ShadeDate" Text="" Foreground="#94A3B8" FontSize="22" HorizontalAlignment="Center" Margin="0,0,0,6"/>
       <TextBlock x:Name="ShadeClock" Text="12:00:00" Foreground="#F8FAFC" FontSize="96" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,0,0,22"/>
 
@@ -61,11 +64,14 @@
       </StackPanel>
     </StackPanel>
 
-    <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,28">
+    <WrapPanel Orientation="Horizontal" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,28">
+      <Button Content="🖼️ 選擇圖片" Click="OnPickImageClick" Background="#0284C7" Style="{StaticResource SBtn}"/>
+      <Button x:Name="BtnClearImage" Content="恢復純色" Click="OnClearImageClick" Background="#475569" Visibility="Collapsed" Style="{StaticResource SBtn}"/>
+      <Button x:Name="BtnToggleText" Content="純淨看圖" Click="OnToggleHideTextClick" Background="#334155" Style="{StaticResource SBtn}"/>
       <Button Content="星空藍" Click="OnThemeBlue" Background="#1D4ED8" Style="{StaticResource SBtn}"/>
       <Button Content="森林綠" Click="OnThemeGreen" Background="#047857" Style="{StaticResource SBtn}"/>
       <Button Content="暖琥珀" Click="OnThemeWarm" Background="#B45309" Style="{StaticResource SBtn}"/>
       <Button Content="解除遮罩 (Esc)" Click="OnExitClick" Background="#991B1B" Style="{StaticResource SBtn}"/>
-    </StackPanel>
+    </WrapPanel>
   </Grid>
 </Window>
